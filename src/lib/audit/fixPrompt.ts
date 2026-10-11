@@ -1,4 +1,8 @@
 import type { UiFinding } from "@/components/report/FindingsExplorer";
+import type { Locale } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n/dictionaries";
+import { CATALOG, ROLE_INFO } from "./catalog";
+import type { Report } from "./types";
 
 /**
  * Localized text pieces needed to render the copy-paste "fix it with AI" prompt.
@@ -79,4 +83,45 @@ export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptL
   });
 
   return [lead, "", L.rules, "", L.findingsHeading, "", blocks.join("\n\n"), "", L.closing].join("\n");
+}
+
+export function toUiFindings(report: Report, locale: Locale): UiFinding[] {
+  return report.findings.map((f) => {
+    const def = CATALOG[f.checkId];
+    return {
+      checkId: f.checkId,
+      pillar: f.pillar,
+      priority: f.priority,
+      quickWin: f.quickWin,
+      confidence: f.confidence,
+      roles: f.roles.map((r) => ({ id: r, label: ROLE_INFO[r]?.[locale] ?? r })),
+      title: def?.title[locale] ?? f.checkId,
+      why: def?.why[locale] ?? "",
+      fix: def?.fix[locale] ?? "",
+      evidence: f.evidence.map((e) => e[locale]),
+      wcag: f.wcag ? `${f.wcag.criterion} (${f.wcag.level})` : undefined,
+    };
+  });
+}
+
+/** The full "fix it with AI" prompt for a stored report, in the given language. */
+export function reportFixPrompt(report: Report, locale: Locale, findings = toUiFindings(report, locale)): string {
+  const t = getDict(locale).report;
+  return buildFixPrompt(report.finalUrl, findings, {
+    lead: t.fixPrompt.lead,
+    rules: t.fixPrompt.rules,
+    findingsHeading: t.fixPrompt.findingsHeading,
+    noFindings: t.fixPrompt.noFindings,
+    whyLabel: t.fixPrompt.whyLabel,
+    evidenceLabel: t.fixPrompt.evidenceLabel,
+    fixLabel: t.fixPrompt.fixLabel,
+    wcagLabel: t.fixPrompt.wcagLabel,
+    whoLabel: t.fixPrompt.whoLabel,
+    measured: t.finding.measured,
+    estimated: t.finding.estimated,
+    notTested: t.finding.notTested,
+    closing: t.fixPrompt.closing,
+    priorities: t.priorities,
+    pillarNames: t.pillarNames,
+  });
 }

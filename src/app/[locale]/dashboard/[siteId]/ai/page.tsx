@@ -13,6 +13,7 @@ import {
 import { SubmitButton } from "@/components/account/Forms";
 import { CARD, Flash, Hidden, fill } from "@/components/account/Ui";
 import { CreditPill } from "@/components/account/CreditPill";
+import { CopyButton } from "@/components/account/CopyButton";
 import { PRICES } from "@/lib/credits";
 import { bandOf } from "@/components/report/ScoreGauge";
 
@@ -178,6 +179,19 @@ export default async function AiPage(props: Props) {
                   <p className="text-xs text-muted mt-1">
                     {t.types[x.type] ?? x.type} · {t.basis[x.basis] ?? x.basis}
                   </p>
+                  {!!x.steps?.length && (
+                    <details className="mt-2">
+                      <summary className="text-sm text-accent cursor-pointer">{t.planSteps}</summary>
+                      <ol className="list-decimal pl-5 mt-2 space-y-1 text-sm">
+                        {x.steps.map((st, j) => <li key={j}>{st}</li>)}
+                      </ol>
+                    </details>
+                  )}
+                  {x.prompt && (
+                    <div className="mt-2">
+                      <CopyButton small text={x.prompt} label={dict.account.recs.prompt} copied={dict.account.recs.promptCopied} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

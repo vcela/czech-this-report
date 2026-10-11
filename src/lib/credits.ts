@@ -11,8 +11,8 @@ export const PRICES = {
   geo: 2,
   /** suggesting questions for the citation check */
   prompts: 1,
-  /** topic ideas */
-  topics: 2,
+  /** growth plan: actions with steps and AI prompts */
+  topics: 3,
   /** competitor discovery with web search */
   competitors: 3,
 } as const;

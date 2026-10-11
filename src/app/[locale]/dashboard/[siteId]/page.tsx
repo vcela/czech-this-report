@@ -8,6 +8,8 @@ import { getSite } from "@/lib/sites";
 import { RANGES, getStats, parseGoals, type Range, type Stats } from "@/lib/analytics";
 import { recommend } from "@/lib/recommend";
 import { recInput } from "@/lib/portfolio";
+import { recPrompt } from "@/lib/recPrompt";
+import { CopyButton } from "@/components/account/CopyButton";
 import { campaignCostAction } from "../../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
 import { Hidden, Metric, Table, fill } from "@/components/account/Ui";
@@ -97,6 +99,7 @@ export default async function OverviewPage(props: Props) {
   const input = await recInput(user.id, site, stats30);
   const campaigns = input.campaigns;
   const recs = recommend(input);
+  const prompts = recs.map((x) => recPrompt(x, input, site.url, locale));
   const toneCls = { fix: "text-score-red", idea: "text-accent", setup: "text-score-orange" };
 
   const recBox = (
@@ -106,11 +109,14 @@ export default async function OverviewPage(props: Props) {
         <p className="text-muted">{r.empty}</p>
       ) : (
         <ul className="divide-y divide-border">
-          {recs.map((x) => (
+          {recs.map((x, i) => (
             <li key={x.key} className="flex flex-wrap items-start gap-x-4 gap-y-1 py-2.5">
               <span className={`text-xs font-semibold uppercase tracking-wide w-24 shrink-0 pt-0.5 ${toneCls[x.tone]}`}>{r.tones[x.tone]}</span>
               <span className="flex-1 min-w-60">{fill(r[x.key], Object.fromEntries(Object.entries(x.params).map(([k, v]) => [k, typeof v === "number" ? num.format(v) : v])))}</span>
-              <Link href={base + x.tab} className="text-sm text-accent hover:underline">{r.open} →</Link>
+              <span className="flex flex-wrap items-center gap-3">
+                {prompts[i] && <CopyButton small text={prompts[i]!} label={r.prompt} copied={r.promptCopied} />}
+                <Link href={base + x.tab} className="text-sm text-accent hover:underline">{r.open} →</Link>
+              </span>
             </li>
           ))}
         </ul>

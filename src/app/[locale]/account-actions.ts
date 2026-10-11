@@ -13,7 +13,7 @@ import {
 import { disconnectGoogle, getSearchSummaryForSite, submitSitemap } from "@/lib/google";
 import { runInspection, submitIndexNow } from "@/lib/indexing";
 import { sitemapEntries } from "@/lib/crawl";
-import { aiConfigured, findCompetitors, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
+import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
 import { getStats, parseGoals, setCampaignCost } from "@/lib/analytics";
 import { runSetupChecks } from "@/lib/setup";
 import { NotEnoughCredits, PRICES, assertCredits, type CreditKind } from "@/lib/credits";
@@ -226,11 +226,15 @@ export async function suggestTopicsAction(fd: FormData) {
   await aiAction(fd, "topics", async ({ user, site, locale }) => {
     const stats = getStats(site.id, 90, parseGoals(site.goal_paths));
     const gsc = await getSearchSummaryForSite(user.id, site, 90);
+    const geo = geoHistory(site.id, 1)[0];
     const topics = await suggestTopics(
       site,
       {
-        gscQueries: (gsc?.queries ?? []).map((q) => ({ q: q.key, impressions: q.impressions, position: q.position })),
+        gscQueries: (gsc?.queries ?? []).map((q) => ({ q: q.key, impressions: q.impressions, clicks: q.clicks, position: q.position })),
+        gscPages: (gsc?.pages ?? []).map((q) => ({ url: q.key, impressions: q.impressions, clicks: q.clicks, position: q.position })),
         siteSearches: stats.searches.map((x) => ({ q: x.query, count: x.count, noResults: x.noResults })),
+        geoMissed: geo?.results.filter((x) => !x.cited).map((x) => x.prompt) ?? [],
+        geoRivals: citedInstead(geo, site.host).map((x) => x.domain),
       },
       locale
     );

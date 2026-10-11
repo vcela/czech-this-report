@@ -264,7 +264,7 @@ export default async function DashboardPage(props: Props) {
                 {records.map(({ key, row, value }) => (
                   <li key={key}>
                     <Link
-                      href={`?sort=${key}#ranking`}
+                      href={key === "potential" ? href(row!, "/ai#topics") : `?sort=${key}#ranking`}
                       className="block h-full rounded-xl bg-surface border border-border p-4 hover:border-accent transition-colors"
                     >
                       <p className="text-xs text-muted">{p.records[key]}</p>

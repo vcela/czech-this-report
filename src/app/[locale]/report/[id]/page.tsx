@@ -7,15 +7,14 @@ import { MANUAL_CHECKLIST } from "@/lib/audit/checks/a11y";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { ScoreGauge, bandOf } from "@/components/report/ScoreGauge";
-import { FindingsExplorer, type UiFinding } from "@/components/report/FindingsExplorer";
+import { FindingsExplorer } from "@/components/report/FindingsExplorer";
 import { FixPrompt } from "@/components/report/FixPrompt";
-import { buildFixPrompt } from "@/lib/audit/fixPrompt";
+import { reportFixPrompt, toUiFindings } from "@/lib/audit/fixPrompt";
 import { ShareBar } from "@/components/report/ShareBar";
 import { ContactForm } from "@/components/report/ContactForm";
 import { AiSelfTest } from "@/components/report/AiSelfTest";
 import { AuditForm } from "@/components/AuditForm";
 import { CREATOR } from "@/lib/site";
-import type { Report } from "@/lib/audit/types";
 
 export const dynamic = "force-dynamic";
 
@@ -39,25 +38,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       languages: { en: `/en/report/${id}`, cs: `/cs/report/${id}` },
     },
   };
-}
-
-function toUiFindings(report: Report, locale: Locale): UiFinding[] {
-  return report.findings.map((f) => {
-    const def = CATALOG[f.checkId];
-    return {
-      checkId: f.checkId,
-      pillar: f.pillar,
-      priority: f.priority,
-      quickWin: f.quickWin,
-      confidence: f.confidence,
-      roles: f.roles.map((r) => ({ id: r, label: ROLE_INFO[r]?.[locale] ?? r })),
-      title: def?.title[locale] ?? f.checkId,
-      why: def?.why[locale] ?? "",
-      fix: def?.fix[locale] ?? "",
-      evidence: f.evidence.map((e) => e[locale]),
-      wcag: f.wcag ? `${f.wcag.criterion} (${f.wcag.level})` : undefined,
-    };
-  });
 }
 
 function DeltaBadge({ prev, curr }: { prev: number; curr: number }) {
@@ -117,23 +97,7 @@ export default async function ReportPage(props: Props) {
   const conf = report.a11y.conformance;
   const perf = report.perf;
 
-  const fixPromptText = buildFixPrompt(report.finalUrl, findings, {
-    lead: t.fixPrompt.lead,
-    rules: t.fixPrompt.rules,
-    findingsHeading: t.fixPrompt.findingsHeading,
-    noFindings: t.fixPrompt.noFindings,
-    whyLabel: t.fixPrompt.whyLabel,
-    evidenceLabel: t.fixPrompt.evidenceLabel,
-    fixLabel: t.fixPrompt.fixLabel,
-    wcagLabel: t.fixPrompt.wcagLabel,
-    whoLabel: t.fixPrompt.whoLabel,
-    measured: t.finding.measured,
-    estimated: t.finding.estimated,
-    notTested: t.finding.notTested,
-    closing: t.fixPrompt.closing,
-    priorities: t.priorities,
-    pillarNames: t.pillarNames,
-  });
+  const fixPromptText = reportFixPrompt(report, locale, findings);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 space-y-10">

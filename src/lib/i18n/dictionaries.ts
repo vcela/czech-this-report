@@ -285,7 +285,7 @@ const en = {
       kinds: {
         geo: { name: "ChatGPT citation check", desc: "One question asked to ChatGPT with web search. Price per question — 5 questions cost 10.", auto: "Runs automatically every week" },
         prompts: { name: "Suggest questions", desc: "AI drafts questions your customers might ask ChatGPT.", auto: "" },
-        topics: { name: "Topic ideas", desc: "What to write about, based on Google and on-site searches.", auto: "" },
+        topics: { name: "Growth plan", desc: "What to write, improve or fix to use the site's potential — with steps and ready AI prompts.", auto: "" },
         competitors: { name: "Find competitors", desc: "AI searches the web for websites competing for your customers.", auto: "" },
       } as Record<string, { name: string; desc: string; auto: string }>,
       scheduleTitle: "Automatic charges",
@@ -356,7 +356,7 @@ const en = {
       legend: [
         "Visitors — different people in the last 30 days; ▲▼ next to the rank is the move in the visitor ranking against the 30 days before.",
         "CTR (click-through) — what share of people who saw the site in Google's results actually clicked.",
-        "Potential — how many times the site appeared in Google at positions 4–20 in the last 28 days. Google already considers it relevant there, so that's where extra clicks are easiest to win. It's a measured count of impressions, not a forecast of clicks.",
+        "Potential — how many times the site appeared in Google at positions 4–20 in the last 28 days. Google already considers it relevant there, so that's where extra clicks are easiest to win. It's a measured count of impressions, not a forecast of clicks. Click the “Biggest search potential” card, or open a site's “AI & content” tab, to get a plan for using it.",
         "Health — overall score of the latest automatic audit (0–100).",
         "To do — open recommendations; the order “Needs attention” weighs a fix as 3, an opportunity as 1 and a set-up step as ½.",
       ],
@@ -581,6 +581,8 @@ const en = {
       title: "What to do next",
       empty: "Nothing urgent. Keep publishing and check back next week.",
       open: "Open",
+      prompt: "Copy AI prompt",
+      promptCopied: "Copied — paste it into Claude Code",
       tones: { fix: "Fix", idea: "Opportunity", setup: "Set up" } as Record<string, string>,
       setupSnippet: "Add the measuring code to your website so you can see visitors here.",
       setupGoogle: "Connect Google Search Console to see what people search for and which pages Google has in its index.",
@@ -597,6 +599,25 @@ const en = {
       geoNotCited: "ChatGPT didn't cite you in any of the {n} questions. Most often it cited {domain} instead.",
       trafficDrop: "Visitors dropped by {d} % compared with the previous period. Check which source fell.",
       mobileSlow: "{share} % of visitors use a phone, but the site scores {score}/100 for speed. Speed up the mobile version first.",
+    },
+    recPrompts: {
+      lead: "You are an expert web developer working in the source code of the website {url}. A monitoring tool measured the problem below on the live site. Fix it in this project's code.",
+      rules:
+        "Rules: first find where in the code this comes from and briefly tell me what you found. Do not invent facts about the business (prices, addresses, services, references) — if a fix needs real information, ask me. Keep changes as small as possible, don't touch unrelated code, and at the end list what you changed and how I can check it on the live site.",
+      scripts: "scripts",
+      images: "images",
+      notIndexed:
+        "Google Search Console reports that these pages are not in Google's index (URL — Google's reason):\n{list}\n\nFor each page find out why: a noindex meta tag or X-Robots-Tag header, a canonical pointing elsewhere, a robots.txt block, a missing entry in sitemap.xml, no internal links pointing to it, a redirect or an error status, or thin / duplicate content. Fix what is in the code (sitemap, canonicals, noindex, internal links, status codes). Where the cause is the content itself, tell me what is missing instead of writing it for me. If a page shouldn't be in Google at all, say so and don't force it in.",
+      lowCtr:
+        "In Google, the site shows up for the search “{q}” at about position {pos}, but only {ctr} % of people click. Find the page that answers this search best. Suggest a new <title> (up to about 60 characters) and meta description (up to about 155 characters) that match what the searcher wants, use the phrase naturally and give a concrete reason to click. Show me the old and new version before you change anything. Also check whether the page has suitable structured data (JSON-LD) for rich results and add it if it's missing — using only facts that are already on the page.",
+      aiBotsAbsent:
+        "The server log shows no visit from any AI crawler (GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-SearchBot) in the last 30 days. Find what blocks them: robots.txt rules (including a blanket Disallow: /), .htaccess / server config / firewall rules filtering user agents, X-Robots-Tag headers, or a CDN setting such as Cloudflare “Block AI bots” (that one is outside the code — tell me if you suspect it). Allow at least the search bots that bring visitors (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot); ask me before allowing training bots (GPTBot, ClaudeBot). Make sure robots.txt links the sitemap and that /llms.txt exists with a short, factual description of the site.",
+      mobileSlow:
+        "{share} % of visitors come from a phone, but the site scores only {score}/100 for mobile speed (Google Lighthouse). Measured: {metrics}. Speed up the mobile version, biggest impact first: properly sized images in modern formats with width/height, lazy-loading below the fold and a preloaded main (LCP) image; defer or remove unneeded JavaScript and third-party scripts; critical CSS first; compression and browser caching; fix layout shifts. Don't change how the site looks.",
+      searchNoResults:
+        "Visitors searched the site for “{q}” {n}× and got no results. Find out whether the site already has content about it. If it does, make the site search find it (indexed fields, words without diacritics, singular/plural, synonyms) and link it from the places where people look for it. If it doesn't, prepare an empty page in the site's existing layout with a suggested outline of headings, and ask me for the actual content.",
+      searchFrequent:
+        "Visitors often search the site for “{q}” ({n}×) — they can't find it in the navigation. Find the page that covers it and add a clear link to the main menu or the homepage (and the footer if it fits), labelled with the words visitors use. If no such page exists, tell me instead of creating content.",
     },
     msgs: {
       wait: "Wait a moment before running this again.",
@@ -707,15 +728,16 @@ const en = {
       showAnswer: "Show the answer",
       instead: "Who ChatGPT cites instead",
       history: "Over time",
-      topicsTitle: "What to write about",
+      topicsTitle: "How to use the site's potential",
       topicsIntro:
-        "Ideas built from what people search in Google (Search Console) and on your site. AI writes them; we don't know exact search volumes, so treat them as suggestions, not measurements.",
-      topicsRun: "Suggest topics",
+        "A plan built from measured data: Google searches where you're already at positions 4–20, what people search on your site, and ChatGPT questions you weren't cited for. Each action has steps to follow, and where the work is done on the website, a ready prompt to paste into Claude Code. The AI writes the plan; we don't know exact search volumes, so treat it as advice, not a measurement.",
+      topicsRun: "Write a growth plan",
+      planSteps: "How to do it",
       topicsRunning: "Thinking… about a minute",
       topicsNone: "No ideas yet.",
       topicsDate: "Suggested on {date}",
-      types: { "new-article": "New article", "new-page": "New page", "improve-page": "Improve a page" } as Record<string, string>,
-      basis: { "search-console": "based on Google searches", "site-search": "based on searches on your site", ai: "AI idea" } as Record<string, string>,
+      types: { "new-article": "New article", "new-page": "New page", "improve-page": "Improve a page", restructure: "Restructure the site", technical: "Technical fix" } as Record<string, string>,
+      basis: { "search-console": "based on Google searches", "site-search": "based on searches on your site", "ai-answers": "based on ChatGPT answers", ai: "AI idea" } as Record<string, string>,
       competitorsTitle: "Competitors",
       competitorsIntro:
         "Websites competing for the same customers. Find them with AI (it searches the web), add your own, then audit them with the same checks as your site.",
@@ -1018,7 +1040,7 @@ const cs: typeof en = {
       kinds: {
         geo: { name: "Kontrola citací v ChatGPT", desc: "Jedna otázka položená ChatGPT s vyhledáváním na webu. Cena za otázku — 5 otázek stojí 10.", auto: "Spouští se automaticky každý týden" },
         prompts: { name: "Navrhnout otázky", desc: "AI navrhne otázky, které mohou vaši zákazníci klást ChatGPT.", auto: "" },
-        topics: { name: "Nápady na témata", desc: "O čem psát, podle hledání v Googlu a na webu.", auto: "" },
+        topics: { name: "Plán růstu", desc: "Co napsat, vylepšit nebo opravit, abyste využili potenciál webu — s postupem a hotovými prompty pro AI.", auto: "" },
         competitors: { name: "Najít konkurenci", desc: "AI prohledá web a najde weby, které soupeří o vaše zákazníky.", auto: "" },
       } as Record<string, { name: string; desc: string; auto: string }>,
       scheduleTitle: "Automatické odečty",
@@ -1089,7 +1111,7 @@ const cs: typeof en = {
       legend: [
         "Návštěvníci — různí lidé za posledních 30 dní; ▲▼ u pořadí je posun v žebříčku návštěvnosti oproti předchozím 30 dnům.",
         "CTR (proklikovost) — kolik procent lidí, kteří web viděli ve výsledcích Googlu, opravdu kliklo.",
-        "Potenciál — kolikrát se web za posledních 28 dní ukázal v Googlu na pozicích 4–20. Google ho tam už bere jako relevantní, takže právě tady se další prokliky získávají nejsnáz. Je to změřený počet zobrazení, ne odhad prokliků.",
+        "Potenciál — kolikrát se web za posledních 28 dní ukázal v Googlu na pozicích 4–20. Google ho tam už bere jako relevantní, takže právě tady se další prokliky získávají nejsnáz. Je to změřený počet zobrazení, ne odhad prokliků. Plán, jak ho využít, najdete po kliknutí na kartu „Největší potenciál ve vyhledávání“ nebo na záložce webu „AI a obsah“.",
         "Zdraví — celkové skóre posledního automatického auditu (0–100).",
         "K řešení — otevřená doporučení; řazení „Potřebuje pozornost“ počítá opravu za 3 body, příležitost za 1 a nastavení za ½.",
       ],
@@ -1313,6 +1335,8 @@ const cs: typeof en = {
       title: "Co dělat dál",
       empty: "Nic naléhavého. Pokračujte a mrkněte sem zase příští týden.",
       open: "Otevřít",
+      prompt: "Zkopírovat prompt pro AI",
+      promptCopied: "Zkopírováno — vložte do Claude Code",
       tones: { fix: "Opravit", idea: "Příležitost", setup: "Nastavit" } as Record<string, string>,
       setupSnippet: "Vložte na web měřicí kód, ať tu vidíte návštěvníky.",
       setupGoogle: "Připojte Google Search Console, ať vidíte, co lidé hledají a které stránky má Google v indexu.",
@@ -1329,6 +1353,25 @@ const cs: typeof en = {
       geoNotCited: "ChatGPT vás necitoval v žádné z {n} otázek. Nejčastěji místo vás citoval {domain}.",
       trafficDrop: "Návštěvnost klesla o {d} % oproti předchozímu období. Podívejte se, který zdroj ubyl.",
       mobileSlow: "{share} % návštěvníků chodí z telefonu, ale rychlost webu má skóre {score}/100. Zrychlete nejdřív mobilní verzi.",
+    },
+    recPrompts: {
+      lead: "Jsi zkušený webový vývojář a pracuješ ve zdrojovém kódu webu {url}. Monitorovací nástroj na živém webu naměřil problém popsaný níže. Oprav ho v kódu tohoto projektu.",
+      rules:
+        "Pravidla: nejdřív najdi, odkud v kódu problém pochází, a krátce mi napiš, co jsi zjistil. Nevymýšlej si fakta o firmě (ceny, adresy, služby, reference) — když oprava potřebuje skutečné údaje, zeptej se mě. Dělej co nejmenší změny, nesahej do nesouvisejícího kódu a na konci vypiš, co jsi změnil a jak to ověřím na živém webu.",
+      scripts: "skripty",
+      images: "obrázky",
+      notIndexed:
+        "Google Search Console hlásí, že tyto stránky nejsou v indexu Googlu (URL — důvod podle Googlu):\n{list}\n\nU každé stránky zjisti proč: meta tag noindex nebo hlavička X-Robots-Tag, canonical odkazující jinam, blokace v robots.txt, chybějící záznam v sitemap.xml, žádné interní odkazy, přesměrování nebo chybový stav, případně slabý či duplicitní obsah. Oprav, co je v kódu (sitemapa, canonicaly, noindex, interní odkazy, stavové kódy). Kde je příčinou samotný obsah, napiš mi, co chybí, místo abys ho psal za mě. Pokud některá stránka do Googlu vůbec nepatří, řekni to a necpi ji tam.",
+      lowCtr:
+        "Web se v Googlu ukazuje na hledání „{q}“ zhruba na {pos}. místě, ale klikne jen {ctr} % lidí. Najdi stránku, která na toto hledání odpovídá nejlépe. Navrhni nový <title> (zhruba do 60 znaků) a meta description (zhruba do 155 znaků), které odpovídají tomu, co hledající chce, přirozeně obsahují tuto frázi a dávají konkrétní důvod kliknout. Než cokoli změníš, ukaž mi starou a novou verzi. Zkontroluj taky, jestli stránka má vhodná strukturovaná data (JSON-LD) pro rozšířené výsledky, a pokud chybí, doplň je — jen z faktů, které už na stránce jsou.",
+      aiBotsAbsent:
+        "Záznam serveru za posledních 30 dní neukazuje návštěvu žádného AI robota (GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-SearchBot). Najdi, co je blokuje: pravidla v robots.txt (včetně plošného Disallow: /), pravidla v .htaccess / konfiguraci serveru / firewallu filtrující user-agenty, hlavičky X-Robots-Tag, nebo nastavení CDN jako Cloudflare „Block AI bots“ (to je mimo kód — dej vědět, jestli ho tušíš). Povol aspoň vyhledávací roboty, kteří přivádějí návštěvníky (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot); než povolíš tréninkové roboty (GPTBot, ClaudeBot), zeptej se mě. Ověř, že robots.txt odkazuje na sitemapu a že existuje /llms.txt s krátkým věcným popisem webu.",
+      mobileSlow:
+        "{share} % návštěvníků chodí z telefonu, ale web má za rychlost na mobilu skóre jen {score}/100 (Google Lighthouse). Naměřeno: {metrics}. Zrychli mobilní verzi, od největšího dopadu: správně velké obrázky v moderních formátech s width/height, lazy-loading pod ohybem a přednačtený hlavní (LCP) obrázek; odlož nebo odstraň zbytečný JavaScript a skripty třetích stran; kritické CSS napřed; komprese a cache v prohlížeči; oprav posuny rozložení. Vzhled webu neměň.",
+      searchNoResults:
+        "Návštěvníci na webu {n}× hledali „{q}“ a nenašli nic. Zjisti, jestli web o tom už nějaký obsah má. Pokud ano, uprav vyhledávání na webu, aby ho našlo (prohledávaná pole, slova bez diakritiky, jednotné/množné číslo, synonyma), a odkaž na něj z míst, kde ho lidé hledají. Pokud ne, připrav prázdnou stránku ve stávajícím vzhledu webu s navrženou osnovou nadpisů a o skutečný obsah si řekni mně.",
+      searchFrequent:
+        "Návštěvníci na webu často hledají „{q}“ ({n}×) — v navigaci to nenajdou. Najdi stránku, která to pokrývá, a přidej na ni výrazný odkaz do hlavního menu nebo na úvodní stránku (a do patičky, pokud se hodí), pojmenovaný slovy, která návštěvníci používají. Pokud taková stránka neexistuje, řekni mi to, místo abys vytvářel obsah.",
     },
     msgs: {
       wait: "Chvíli počkejte, než to spustíte znovu.",
@@ -1439,15 +1482,16 @@ const cs: typeof en = {
       showAnswer: "Zobrazit odpověď",
       instead: "Koho ChatGPT cituje místo vás",
       history: "V čase",
-      topicsTitle: "O čem psát",
+      topicsTitle: "Jak využít potenciál webu",
       topicsIntro:
-        "Nápady postavené na tom, co lidé hledají v Googlu (Search Console) a přímo na vašem webu. Píše je AI; přesné objemy hledanosti neznáme, takže jde o návrhy, ne o měření.",
-      topicsRun: "Navrhnout témata",
+        "Plán postavený na změřených datech: hledání v Googlu, kde už jste na 4.–20. místě, co lidé hledají přímo na webu, a otázky v ChatGPT, u kterých vás necitoval. Každý krok má postup a tam, kde se práce dělá na webu, i hotový prompt pro Claude Code. Plán píše AI; přesné objemy hledanosti neznáme, takže jde o radu, ne o měření.",
+      topicsRun: "Sestavit plán růstu",
+      planSteps: "Jak na to",
       topicsRunning: "Přemýšlím… zhruba minutu",
       topicsNone: "Zatím žádné nápady.",
       topicsDate: "Navrženo {date}",
-      types: { "new-article": "Nový článek", "new-page": "Nová stránka", "improve-page": "Vylepšit stránku" } as Record<string, string>,
-      basis: { "search-console": "podle hledání v Googlu", "site-search": "podle hledání na webu", ai: "nápad AI" } as Record<string, string>,
+      types: { "new-article": "Nový článek", "new-page": "Nová stránka", "improve-page": "Vylepšit stránku", restructure: "Přeskládat web", technical: "Technická úprava" } as Record<string, string>,
+      basis: { "search-console": "podle hledání v Googlu", "site-search": "podle hledání na webu", "ai-answers": "podle odpovědí ChatGPT", ai: "nápad AI" } as Record<string, string>,
       competitorsTitle: "Konkurence",
       competitorsIntro:
         "Weby, které soupeří o stejné zákazníky. Najděte je pomocí AI (prohledá web), přidejte vlastní a pak je zauditujte stejnými kontrolami jako svůj web.",

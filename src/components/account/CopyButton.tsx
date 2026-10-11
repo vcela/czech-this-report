@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function CopyButton({ text, label, copied }: { text: string; label: string; copied: string }) {
+export function CopyButton({ text, label, copied, small }: { text: string; label: string; copied: string; small?: boolean }) {
   const [done, setDone] = useState(false);
   async function copy() {
     try {
@@ -23,7 +23,11 @@ export function CopyButton({ text, label, copied }: { text: string; label: strin
     <button
       type="button"
       onClick={copy}
-      className="rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong transition-colors"
+      className={
+        small
+          ? "rounded-md border border-accent/60 px-2.5 py-1 text-sm text-accent hover:bg-accent hover:text-accent-contrast transition-colors"
+          : "rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong transition-colors"
+      }
     >
       <span aria-live="polite">{done ? `✓ ${copied}` : label}</span>
     </button>

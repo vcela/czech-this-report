@@ -80,7 +80,7 @@ export function recommend(i: RecInput): Rec[] {
   const lowCtr = i.gsc?.queries.find((q) => q.impressions >= 50 && q.position <= 10 && q.ctr < 0.02);
   if (lowCtr) out.push({ key: "lowCtr", tone: "idea", params: { q: lowCtr.key, pos: Math.round(lowCtr.position), ctr: pct(lowCtr.ctr) }, tab: "/search" });
   const nearTop = i.gsc?.queries.find((q) => q.impressions >= 30 && q.position > 8 && q.position <= 20);
-  if (nearTop) out.push({ key: "nearTop", tone: "idea", params: { q: nearTop.key, pos: Math.round(nearTop.position) }, tab: "/ai" });
+  if (nearTop) out.push({ key: "nearTop", tone: "idea", params: { q: nearTop.key, pos: Math.round(nearTop.position) }, tab: "/ai#topics" });
 
   const noRes = s?.searches.find((x) => x.noResults > 0);
   if (noRes) out.push({ key: "searchNoResults", tone: "idea", params: { q: noRes.query, n: noRes.noResults }, tab: "" });

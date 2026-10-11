@@ -167,36 +167,71 @@ export async function suggestPrompts(site: Site): Promise<string[]> {
   return (JSON.parse(r.text) as { prompts: string[] }).prompts.slice(0, MAX_PROMPTS);
 }
 
-/* --------------------------------------------------------- Topic ideas */
+/* --------------------------------------------------------- Growth plan */
 
 export interface TopicIdea {
   title: string;
-  type: "new-article" | "new-page" | "improve-page";
+  type: "new-article" | "new-page" | "improve-page" | "restructure" | "technical";
   reason: string;
-  basis: "search-console" | "site-search" | "ai";
+  basis: "search-console" | "site-search" | "ai-answers" | "ai";
+  /** Added with the growth plan; plans saved before that have neither. */
+  steps?: string[];
+  /** Ready prompt for an AI coding assistant; "" when the work isn't done in code. */
+  prompt?: string;
 }
 
-export async function suggestTopics(
-  site: Site,
-  signals: { gscQueries: { q: string; impressions: number; position: number }[]; siteSearches: { q: string; count: number; noResults: number }[] },
-  locale: string
-): Promise<TopicIdea[]> {
+export interface PlanSignals {
+  gscQueries: { q: string; impressions: number; clicks: number; position: number }[];
+  gscPages: { url: string; impressions: number; clicks: number; position: number }[];
+  siteSearches: { q: string; count: number; noResults: number }[];
+  /** ChatGPT questions the site wasn't cited for, and who was cited instead */
+  geoMissed: string[];
+  geoRivals: string[];
+}
+
+/**
+ * "How to use the potential": concrete actions with steps, built on measured
+ * signals (search positions 4–20 above all). The AI writes it; the data it
+ * gets is measured, and it's told not to invent volumes or business facts.
+ */
+export async function suggestTopics(site: Site, s: PlanSignals, locale: string): Promise<TopicIdea[]> {
   const brief = await siteBrief(site);
-  const gsc = signals.gscQueries.slice(0, 40).map((x) => `${x.q} (impressions ${x.impressions}, position ${x.position.toFixed(1)})`).join("\n");
-  const search = signals.siteSearches.slice(0, 20).map((x) => `${x.q} (${x.count}×, no results ${x.noResults}×)`).join("\n");
+  const row = (x: { impressions: number; clicks: number; position: number }) =>
+    `impressions ${x.impressions}, clicks ${x.clicks}, position ${x.position.toFixed(1)}`;
+  const near = s.gscQueries.filter((x) => x.position >= 4 && x.position <= 20);
+  const other = s.gscQueries.filter((x) => !near.includes(x));
+  const lang = locale === "cs" ? "Czech" : "English";
   const r = await respond({
     meter: { userId: site.user_id, siteId: site.id, kind: "topics" },
     input: `${brief}
 
-Google Search Console queries this site appears for:
-${gsc || "(not connected)"}
+UNUSED POTENTIAL — Google searches where the site already ranks at positions 4–20 (Google considers it relevant, but most clicks go to positions 1–3):
+${near.slice(0, 30).map((x) => `${x.q} (${row(x)})`).join("\n") || "(Search Console not connected)"}
+
+Other Google searches the site appears for:
+${other.slice(0, 20).map((x) => `${x.q} (${row(x)})`).join("\n") || "(none)"}
+
+Pages Google shows most:
+${s.gscPages.slice(0, 20).map((x) => `${x.url} (${row(x)})`).join("\n") || "(none)"}
 
 What visitors searched for on the site:
-${search || "(none recorded)"}
+${s.siteSearches.slice(0, 20).map((x) => `${x.q} (${x.count}×, no results ${x.noResults}×)`).join("\n") || "(none recorded)"}
 
-Suggest up to 8 concrete content actions that would bring this website more relevant visitors from Google and AI assistants. Prefer ideas backed by the data above and say which data ("search-console", "site-search"); use "ai" only for your own ideas. Each reason is one plain sentence for a non-marketer. Write titles and reasons in ${locale === "cs" ? "Czech" : "English"}. Do not invent search volumes.`,
+Questions asked to ChatGPT where it did NOT cite this site:
+${s.geoMissed.slice(0, 10).join("\n") || "(not checked)"}
+Sites ChatGPT cited instead: ${s.geoRivals.slice(0, 8).join(", ") || "(none)"}
+
+Write a growth plan: up to 8 concrete actions that would win this website more relevant visitors from Google and AI assistants, most valuable first. Start with the unused potential above (improve the page that already ranks, add the missing section, internal links, a better title, an article covering the question), then site searches and AI answers. Types: "improve-page", "new-article", "new-page", "restructure" (navigation, merging/splitting pages, internal links), "technical" (titles, structured data, speed, indexing). "basis" says which data backs it ("search-console", "site-search", "ai-answers"); "ai" only for your own ideas without data.
+
+For every action:
+- title: what to do, specific (name the page or the search phrase).
+- reason: one plain sentence for a non-marketer, citing the numbers it rests on.
+- steps: 3–6 concrete steps the owner can follow. For an article or page give the suggested headings (H2s) and what each must answer; for a page improvement say which page and what to add or change; for restructuring say what moves where.
+- prompt: a self-contained prompt for an AI coding assistant (Claude Code) working in this website's source code, when the action is carried out on the website (editing pages, titles, structured data, navigation, internal links, creating a page or an article draft). Name the URL(s) and the search phrase, say exactly what to change and why, and tell it to keep the site's existing style, to mark every fact it can't verify and to ask the owner for real business details instead of inventing them. Empty string when the work isn't done on the website (e.g. getting reviews or links from other sites).
+
+Write everything in ${lang}. Do not invent search volumes, prices or facts about the business.`,
     schema: {
-      name: "topics",
+      name: "plan",
       schema: {
         type: "object",
         properties: {
@@ -206,11 +241,13 @@ Suggest up to 8 concrete content actions that would bring this website more rele
               type: "object",
               properties: {
                 title: { type: "string" },
-                type: { type: "string", enum: ["new-article", "new-page", "improve-page"] },
+                type: { type: "string", enum: ["improve-page", "new-article", "new-page", "restructure", "technical"] },
                 reason: { type: "string" },
-                basis: { type: "string", enum: ["search-console", "site-search", "ai"] },
+                basis: { type: "string", enum: ["search-console", "site-search", "ai-answers", "ai"] },
+                steps: { type: "array", items: { type: "string" } },
+                prompt: { type: "string" },
               },
-              required: ["title", "type", "reason", "basis"],
+              required: ["title", "type", "reason", "basis", "steps", "prompt"],
               additionalProperties: false,
             },
           },
