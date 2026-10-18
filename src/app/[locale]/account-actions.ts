@@ -10,7 +10,7 @@ import {
   addCompetitors, addSite, auditCompetitor, auditSite, createGroup, deleteGroup, deleteSite, getSite, moveSite,
   removeCompetitor, renameGroup, setGoals, updateSite, verifySite,
 } from "@/lib/sites";
-import { disconnectGoogle, getSearchSummaryForSite, submitSitemap } from "@/lib/google";
+import { disconnectGoogle, getSearchSummaryForSite, listProperties, submitSitemap } from "@/lib/google";
 import { runInspection, submitIndexNow } from "@/lib/indexing";
 import { sitemapEntries } from "@/lib/crawl";
 import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
@@ -167,7 +167,10 @@ export async function disconnectGoogleAction(fd: FormData) {
 
 export async function setPropertyAction(fd: FormData) {
   const { user, site, path } = await ownedSite(fd);
-  updateSite(user.id, site.id, { gsc_property: String(fd.get("property") ?? "").slice(0, 300) || null });
+  // The field is free text (searchable), so only accept a property the account really has.
+  const property = String(fd.get("property") ?? "").trim();
+  if (!(await listProperties(user.id).catch(() => [] as string[])).includes(property)) redirect(`${path}/setup?error=property#step-google`);
+  updateSite(user.id, site.id, { gsc_property: property });
   redirect(`${path}/setup?saved=1`);
 }
 

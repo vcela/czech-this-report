@@ -584,6 +584,8 @@ const en = {
       propertyNone:
         "None of your Search Console properties matches this site. Add the site in Search Console first (a “Domain” property is best), then reload this page.",
       propertySave: "Use this property",
+      propertySearch: "Type part of the address, e.g. three letters",
+      propertyInvalid: "Pick one of the properties from the list — this one isn't in your Search Console account.",
       indexNowTitle: "IndexNow (Bing, Seznam)",
       indexNowText:
         "IndexNow lets you notify Bing, Seznam, Yandex and others the moment a page changes. It needs a small text file on your site that proves the site is yours. Create a file with this name in the root folder of your website (next to index.php / index.html):",
@@ -1357,6 +1359,8 @@ const cs: typeof en = {
       propertyNone:
         "Žádná vaše vlastnost v Search Console neodpovídá tomuto webu. Nejdřív web přidejte do Search Console (nejlépe jako „Doménu“) a pak stránku obnovte.",
       propertySave: "Použít tuto vlastnost",
+      propertySearch: "Napište část adresy, třeba tři písmena",
+      propertyInvalid: "Vyberte jednu z vlastností v nabídce — tahle ve vašem účtu Search Console není.",
       indexNowTitle: "IndexNow (Bing, Seznam)",
       indexNowText:
         "IndexNow umí upozornit Bing, Seznam, Yandex a další hned, jak se stránka změní. Potřebuje na webu malý textový soubor, který dokazuje, že web je váš. Vytvořte v kořenové složce webu (vedle index.php / index.html) soubor s tímto názvem:",

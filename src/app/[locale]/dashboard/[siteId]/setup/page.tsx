@@ -235,16 +235,27 @@ export default async function SetupPage(props: Props) {
                 {hidden}
                 <div>
                   <label htmlFor="property" className="block text-sm font-medium mb-1.5">{s.propertyLabel}</label>
-                  <select id="property" name="property" defaultValue={site.gsc_property ?? ""} className="rounded-lg border border-border bg-surface-2 px-3 py-2.5">
-                    {!site.gsc_property && <option value="">—</option>}
+                  {/* Native datalist: the browser filters the options by any part of the text as you type. */}
+                  <input
+                    id="property"
+                    name="property"
+                    list="property-list"
+                    required
+                    autoComplete="off"
+                    defaultValue={site.gsc_property ?? ""}
+                    placeholder={s.propertySearch}
+                    className="w-full sm:w-96 rounded-lg border border-border bg-surface-2 px-3 py-2.5 placeholder:text-muted/60"
+                  />
+                  <datalist id="property-list">
                     {properties.map((p) => (
-                      <option key={p} value={p}>{p}</option>
+                      <option key={p} value={p} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
                 <SubmitButton variant="secondary">{s.propertySave}</SubmitButton>
               </form>
             )}
+            {sp.error === "property" && <p role="alert" className="text-sm text-score-red mt-3">{s.propertyInvalid}</p>}
           </>
         )}
       </>
