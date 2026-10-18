@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
-import { listSites } from "@/lib/sites";
+import { listGroups, listSites } from "@/lib/sites";
 import { portfolio, type PortfolioRow } from "@/lib/portfolio";
 import { addSiteAction, logout } from "../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
@@ -12,6 +12,7 @@ import { fill } from "@/components/account/Ui";
 import { CreditPill } from "@/components/account/CreditPill";
 import { aiConfigured } from "@/lib/ai";
 import { bandOf } from "@/components/report/ScoreGauge";
+import { SiteGroups } from "@/components/account/SiteGroups";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export default async function DashboardPage(props: Props) {
   const t = dict.account;
   const p = t.portfolio;
   const sites = listSites(user.id);
+  const groups = listGroups(user.id);
   const rows = await portfolio(user.id, sites);
   const sorted = sortRows(rows, sort);
   const num = new Intl.NumberFormat(locale);
@@ -222,40 +224,6 @@ export default async function DashboardPage(props: Props) {
             </div>
           </div>
 
-          {/* ---------- Where to spend time ---------- */}
-          <section aria-labelledby="att-h" className="mb-10">
-            <h2 id="att-h" className="text-xl font-semibold mb-4">{p.attentionTitle}</h2>
-            {attention.length === 0 ? (
-              <p className="text-muted">{p.attentionEmpty}</p>
-            ) : (
-              <ol className="grid md:grid-cols-3 gap-4">
-                {attention.map((r, i) => (
-                  <li key={r.site.id}>
-                    <Link
-                      href={href(r)}
-                      className="block h-full rounded-xl border border-border bg-surface p-5 hover:border-accent transition-colors"
-                    >
-                      <p className="flex items-baseline gap-3">
-                        <span className="text-3xl font-bold text-accent" aria-hidden="true">{i + 1}</span>
-                        <span className="font-semibold text-lg break-all">{r.site.host}</span>
-                      </p>
-                      <p className="flex flex-wrap gap-x-3 text-xs font-semibold mt-2">
-                        {counts(r).map((c) => (
-                          <span key={c.text} className={c.cls}>{c.text}</span>
-                        ))}
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {r.recs.slice(0, 2).map((x) => (
-                          <li key={x.key} className="text-muted leading-relaxed">{recText(x)}</li>
-                        ))}
-                      </ul>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
           {/* ---------- Hall of fame ---------- */}
           {records.length > 0 && (
             <section aria-labelledby="rec-h" className="mb-10">
@@ -299,7 +267,7 @@ export default async function DashboardPage(props: Props) {
 
             <div
               aria-hidden="true"
-              className="hidden lg:grid grid-cols-[4rem_minmax(14rem,2fr)_8rem_10rem_5rem_5rem_6rem_4rem_8rem] gap-4 px-4 pb-2 text-xs text-muted"
+              className={`hidden lg:grid ml-5 ${groups.length ? "mr-[7.5rem]" : ""} grid-cols-[4rem_minmax(14rem,2fr)_8rem_10rem_5rem_5rem_6rem_4rem_8rem] gap-4 px-4 pb-2 text-xs text-muted`}
             >
               <span>#</span>
               <span>{p.site}</span>
@@ -311,12 +279,19 @@ export default async function DashboardPage(props: Props) {
               <span>{p.score}</span>
               <span>{p.todo}</span>
             </div>
-            <ol className="space-y-2">
-              {sorted.map((r, i) => {
+            <SiteGroups
+              locale={locale}
+              groups={groups}
+              labels={p.groups}
+              items={sorted.map((r, i) => {
                 const top = r.recs[0];
-                return (
-                  <li key={r.site.id}>
+                return {
+                  id: r.site.id,
+                  host: r.site.host,
+                  groupId: r.site.group_id,
+                  node: (
                     <Link
+                      draggable={false}
                       href={href(r)}
                       className="grid grid-cols-[3rem_1fr_1fr] lg:grid-cols-[4rem_minmax(14rem,2fr)_8rem_10rem_5rem_5rem_6rem_4rem_8rem] gap-x-4 gap-y-2 items-center rounded-xl border border-border bg-surface px-4 py-3 hover:border-accent transition-colors"
                     >
@@ -370,10 +345,10 @@ export default async function DashboardPage(props: Props) {
                         ))}
                       </span>
                     </Link>
-                  </li>
-                );
+                  ),
+                };
               })}
-            </ol>
+            />
           </section>
 
           <details className="mb-10 text-sm">
@@ -389,6 +364,40 @@ export default async function DashboardPage(props: Props) {
             <summary className="cursor-pointer font-semibold">{p.addAnother}</summary>
             <div className="mt-4">{addForm}</div>
           </details>
+
+          {/* ---------- Where to spend time ---------- */}
+          <section aria-labelledby="att-h" className="mt-10">
+            <h2 id="att-h" className="text-xl font-semibold mb-4">{p.attentionTitle}</h2>
+            {attention.length === 0 ? (
+              <p className="text-muted">{p.attentionEmpty}</p>
+            ) : (
+              <ol className="grid md:grid-cols-3 gap-4">
+                {attention.map((r, i) => (
+                  <li key={r.site.id}>
+                    <Link
+                      href={href(r)}
+                      className="block h-full rounded-xl border border-border bg-surface p-5 hover:border-accent transition-colors"
+                    >
+                      <p className="flex items-baseline gap-3">
+                        <span className="text-3xl font-bold text-accent" aria-hidden="true">{i + 1}</span>
+                        <span className="font-semibold text-lg break-all">{r.site.host}</span>
+                      </p>
+                      <p className="flex flex-wrap gap-x-3 text-xs font-semibold mt-2">
+                        {counts(r).map((c) => (
+                          <span key={c.text} className={c.cls}>{c.text}</span>
+                        ))}
+                      </p>
+                      <ul className="mt-3 space-y-2 text-sm">
+                        {r.recs.slice(0, 2).map((x) => (
+                          <li key={x.key} className="text-muted leading-relaxed">{recText(x)}</li>
+                        ))}
+                      </ul>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         </>
       )}
     </div>

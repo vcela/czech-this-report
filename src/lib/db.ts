@@ -150,6 +150,11 @@ export function getDb(): Database.Database {
       searches INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS idx_ai_usage ON ai_usage(user_id, month);
+    CREATE TABLE IF NOT EXISTS site_groups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS campaign_costs (
       site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
       campaign TEXT NOT NULL,
@@ -169,6 +174,7 @@ export function getDb(): Database.Database {
     "snippet_found_at INTEGER",
     "indexnow_ok_at INTEGER",
     "indexnow_error TEXT",
+    "group_id INTEGER REFERENCES site_groups(id) ON DELETE SET NULL",
   ]) {
     try {
       db.exec(`ALTER TABLE sites ADD COLUMN ${col}`);

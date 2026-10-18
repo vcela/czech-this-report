@@ -28,6 +28,7 @@ export interface Site {
   snippet_found_at: number | null;
   indexnow_ok_at: number | null;
   indexnow_error: string | null;
+  group_id: number | null;
 }
 
 export interface SiteRow extends Site {
@@ -162,6 +163,40 @@ export function updateSite(
   getDb()
     .prepare(`UPDATE sites SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ? AND user_id = ?`)
     .run(...keys.map((k) => fields[k] ?? null), siteId, userId);
+}
+
+/* ------------------------------------------------------------ Groups */
+
+export interface SiteGroup {
+  id: number;
+  name: string;
+}
+
+export function listGroups(userId: number): SiteGroup[] {
+  return getDb().prepare("SELECT id, name FROM site_groups WHERE user_id = ? ORDER BY id").all(userId) as SiteGroup[];
+}
+
+export function createGroup(userId: number, name: string): void {
+  getDb().prepare("INSERT INTO site_groups (user_id, name) VALUES (?, ?)").run(userId, name);
+}
+
+export function renameGroup(userId: number, groupId: number, name: string): void {
+  getDb().prepare("UPDATE site_groups SET name = ? WHERE id = ? AND user_id = ?").run(name, groupId, userId);
+}
+
+/** Its sites fall back to "unassigned" through ON DELETE SET NULL. */
+export function deleteGroup(userId: number, groupId: number): void {
+  getDb().prepare("DELETE FROM site_groups WHERE id = ? AND user_id = ?").run(groupId, userId);
+}
+
+/** null = unassigned; a group id that isn't the user's own is ignored. */
+export function moveSite(userId: number, siteId: string, groupId: number | null): void {
+  getDb()
+    .prepare(
+      `UPDATE sites SET group_id = ? WHERE id = ? AND user_id = ?
+       AND (? IS NULL OR EXISTS (SELECT 1 FROM site_groups WHERE id = ? AND user_id = ?))`
+    )
+    .run(groupId, siteId, userId, groupId, groupId, userId);
 }
 
 /* ------------------------------------------------------------ Competitors */

@@ -7,8 +7,8 @@ import { createSession, destroySession, findUserByEmail, requireUser, verifyPass
 import { isLocale, type Locale } from "@/lib/i18n";
 import { auditSlotFree } from "@/lib/audit/isolate";
 import {
-  addCompetitors, addSite, auditCompetitor, auditSite, deleteSite, getSite, removeCompetitor, setGoals,
-  updateSite, verifySite,
+  addCompetitors, addSite, auditCompetitor, auditSite, createGroup, deleteGroup, deleteSite, getSite, moveSite,
+  removeCompetitor, renameGroup, setGoals, updateSite, verifySite,
 } from "@/lib/sites";
 import { disconnectGoogle, getSearchSummaryForSite, submitSitemap } from "@/lib/google";
 import { runInspection, submitIndexNow } from "@/lib/indexing";
@@ -65,6 +65,40 @@ export async function addSiteAction(fd: FormData) {
     redirect(`/${locale}/dashboard?error=url`);
   }
   redirect(`/${locale}/dashboard/${id}`);
+}
+
+/* Site groups on the dashboard; every query is scoped to the signed-in user. */
+const groupName = (fd: FormData) => String(fd.get("name") ?? "").trim().slice(0, 60);
+
+export async function createGroupAction(fd: FormData) {
+  const locale = loc(fd);
+  const user = await requireUser(locale);
+  const name = groupName(fd);
+  if (name) createGroup(user.id, name);
+  revalidatePath(`/${locale}/dashboard`);
+}
+
+export async function renameGroupAction(fd: FormData) {
+  const locale = loc(fd);
+  const user = await requireUser(locale);
+  const name = groupName(fd);
+  if (name) renameGroup(user.id, Number(fd.get("groupId")), name);
+  revalidatePath(`/${locale}/dashboard`);
+}
+
+export async function deleteGroupAction(fd: FormData) {
+  const locale = loc(fd);
+  const user = await requireUser(locale);
+  deleteGroup(user.id, Number(fd.get("groupId")));
+  revalidatePath(`/${locale}/dashboard`);
+}
+
+export async function moveSiteAction(locale: Locale, siteId: string, groupId: number | null) {
+  const l = isLocale(locale) ? locale : "en";
+  const user = await requireUser(l);
+  if (groupId !== null && !Number.isInteger(groupId)) return;
+  moveSite(user.id, String(siteId), groupId);
+  revalidatePath(`/${l}/dashboard`);
 }
 
 /** Resolves the site through the signed-in user, so ids from the form are never trusted alone. */
