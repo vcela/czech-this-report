@@ -87,26 +87,7 @@ export function siteSnippets(site: Site) {
     indexNowKey: site.indexnow_key ?? "",
     indexNowUrl: indexNowKeyUrl(site),
     php: `<?php
-// Czech Th!s Report — crawler log. Sends nothing for human visitors.
-(function () {
-    $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
-    if (!preg_match('/${BOT_UA_PATTERN}/i', $ua)) return;
-    $path = $_SERVER['REQUEST_URI'] ?? '/';
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    register_shutdown_function(function () use ($ua, $path, $ip) {
-        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-        $ch = curl_init('${endpoint}');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode(['s' => '${site.id}', 'k' => '${site.bot_key}', 'ua' => $ua, 'ip' => $ip, 'path' => $path, 'status' => http_response_code()]),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            CURLOPT_CONNECTTIMEOUT => 1,
-            CURLOPT_TIMEOUT => 2,
-            CURLOPT_RETURNTRANSFER => true,
-        ]);
-        curl_exec($ch);
-    });
-})();`,
+${botsPhp(site, endpoint)}`,
     next: `import { after } from "next/server";
 
 const BOTS = /${BOT_UA_PATTERN}/i;
@@ -129,6 +110,64 @@ if (BOTS.test(ua)) {
   );
 }`,
   };
+}
+
+/** Crawler log body, shared by the PHP include and the WordPress plugin. */
+function botsPhp(site: Site, endpoint: string): string {
+  return `// Czech Th!s Report — crawler log. Sends nothing for human visitors.
+(function () {
+    $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    if (!preg_match('/${BOT_UA_PATTERN}/i', $ua)) return;
+    $path = $_SERVER['REQUEST_URI'] ?? '/';
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    register_shutdown_function(function () use ($ua, $path, $ip) {
+        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        $ch = curl_init('${endpoint}');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['s' => '${site.id}', 'k' => '${site.bot_key}', 'ua' => $ua, 'ip' => $ip, 'path' => $path, 'status' => http_response_code()]),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_CONNECTTIMEOUT => 1,
+            CURLOPT_TIMEOUT => 2,
+            CURLOPT_RETURNTRANSFER => true,
+        ]);
+        curl_exec($ch);
+    });
+})();`;
+}
+
+/**
+ * One-file WordPress must-use plugin with everything code can do for this site:
+ * verification tag, measuring code, crawler log and the IndexNow key file.
+ * Values are hex/base64url and the HTML has no single quotes, so plain PHP strings are safe.
+ */
+export function wordpressPlugin(site: Site): string {
+  const s = siteSnippets(site);
+  const head = [s.verifyMeta, s.stub, s.script].join("\n");
+  return `<?php
+/**
+ * Plugin Name: Czech Th!s Report
+ * Description: Verification, measuring code, crawler log and IndexNow key for ${site.host}. Generated for this site only — the crawler key inside is secret.
+ */
+defined('ABSPATH') || exit;
+
+${
+    s.indexNowKey
+      ? `// IndexNow key file, answered before WordPress renders anything.
+if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/${s.indexNowFile}') {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo '${s.indexNowKey}';
+    exit;
+}
+`
+      : ""
+  }
+add_action('wp_head', function () {
+    echo '${head}' . PHP_EOL;
+}, 1);
+
+${botsPhp(site, `${s.origin}/api/bots`)}
+`;
 }
 
 export interface PromptCopy {

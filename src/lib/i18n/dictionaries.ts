@@ -511,6 +511,12 @@ const en = {
       aiCopy: "Copy instruction for AI",
       aiCopied: "Copied",
       aiShow: "Show the instruction",
+      wpTitle: "Site on WordPress?",
+      wpText:
+        "Download one file filled in for this site and upload it to wp-content/mu-plugins/ (create the folder if it isn't there). It adds the ownership tag, the measuring code, the crawler log and the IndexNow key file — no settings, it can't be switched off by accident. Then press “Check deployment”.",
+      wpDownload: "Download WordPress plugin",
+      wpNote:
+        "Consent and conversions you still connect yourself (steps 3 and 4). If you use a cache or optimisation plugin (WP Rocket, LiteSpeed, Autoptimize…), exclude ctr.js from combining and delaying scripts. The file contains a secret key — don't share it.",
       keyCheckFailed: "We tried {url}: {why}",
       keyNotFound: "the server says the file doesn't exist (404).",
       keyHttp: "the server answered with error {status}.",
@@ -1278,6 +1284,12 @@ const cs: typeof en = {
       aiCopy: "Zkopírovat pokyn pro AI",
       aiCopied: "Zkopírováno",
       aiShow: "Zobrazit pokyn",
+      wpTitle: "Web na WordPressu?",
+      wpText:
+        "Stáhněte si jeden soubor předvyplněný pro tento web a nahrajte ho do složky wp-content/mu-plugins/ (když tam není, vytvořte ji). Přidá ověřovací značku, měřicí kód, záznam robotů i soubor s klíčem pro IndexNow — nic se nenastavuje a omylem se nedá vypnout. Pak klikněte na „Zkontrolovat nasazení“.",
+      wpDownload: "Stáhnout plugin pro WordPress",
+      wpNote:
+        "Souhlas s cookies a konverze napojíte sami (kroky 3 a 4). Pokud máte plugin na cache nebo optimalizaci (WP Rocket, LiteSpeed, Autoptimize…), vyřaďte ctr.js ze slučování a odkládání skriptů. Soubor obsahuje tajný klíč — nikomu ho neposílejte.",
       keyCheckFailed: "Zkusili jsme {url}: {why}",
       keyNotFound: "server tvrdí, že soubor neexistuje (404).",
       keyHttp: "server odpověděl chybou {status}.",

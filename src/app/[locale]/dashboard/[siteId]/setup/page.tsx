@@ -317,6 +317,23 @@ export default async function SetupPage(props: Props) {
         {sp.checked && <p role="status" className="text-sm text-muted mt-4">{s.checked}</p>}
       </section>
 
+      <section aria-labelledby="wp-h" className="rounded-xl border border-border bg-surface p-5 sm:p-6 mb-6">
+        <div className="grid md:grid-cols-[1fr_auto] gap-5 items-start">
+          <div>
+            <h2 id="wp-h" className="font-semibold mb-1">{s.wpTitle}</h2>
+            <p className="text-sm text-muted">{s.wpText}</p>
+          </div>
+          <a
+            href={`/api/wordpress?site=${site.id}`}
+            download
+            className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong text-center"
+          >
+            {s.wpDownload}
+          </a>
+        </div>
+        <p className="text-sm text-muted mt-4">{s.wpNote}</p>
+      </section>
+
       {/* ---------- Steps ---------- */}
       {STEPS.map((id, i) => step(id, i + 1, bodies[id]))}
 
