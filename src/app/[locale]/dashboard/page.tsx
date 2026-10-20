@@ -171,6 +171,8 @@ export default async function DashboardPage(props: Props) {
   );
 
   const cell = "lg:sr-only text-xs text-muted block";
+  // ponytail: flexible tracks so the row fits next to the drag handle + group select; header and rows share it.
+  const cols = "lg:grid-cols-[3rem_minmax(9rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_3.5rem_3.5rem_4rem_2.5rem_minmax(6.5rem,1fr)]";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
@@ -267,7 +269,7 @@ export default async function DashboardPage(props: Props) {
 
             <div
               aria-hidden="true"
-              className={`hidden lg:grid ml-5 ${groups.length ? "mr-[7.5rem]" : ""} grid-cols-[4rem_minmax(14rem,2fr)_8rem_10rem_5rem_5rem_6rem_4rem_8rem] gap-4 px-4 pb-2 text-xs text-muted`}
+              className={`hidden lg:grid ml-5 ${groups.length ? "mr-[7.5rem]" : ""} ${cols} gap-x-3 px-4 pb-2 text-xs text-muted`}
             >
               <span>#</span>
               <span>{p.site}</span>
@@ -293,7 +295,7 @@ export default async function DashboardPage(props: Props) {
                     <Link
                       draggable={false}
                       href={href(r)}
-                      className="grid grid-cols-[3rem_1fr_1fr] lg:grid-cols-[4rem_minmax(14rem,2fr)_8rem_10rem_5rem_5rem_6rem_4rem_8rem] gap-x-4 gap-y-2 items-center rounded-xl border border-border bg-surface px-4 py-3 hover:border-accent transition-colors"
+                      className={`grid grid-cols-[3rem_1fr_1fr] ${cols} gap-x-3 gap-y-2 items-center rounded-xl border border-border bg-surface px-4 py-3 hover:border-accent transition-colors`}
                     >
                       <span className="flex flex-col items-start self-start row-span-5 lg:row-span-1 lg:self-center">
                         <span className="text-xl font-bold">{i + 1}.</span>
