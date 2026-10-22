@@ -102,3 +102,10 @@ test("a bot-blocked shell is not treated as a navigable page", () => {
   assert.equal(a.navigable, false);
   assert.equal(a.needsConsent, false);
 });
+
+test("an English footer link is found too (regression: our own report page)", () => {
+  const a = run("", { links: [{ text: "Privacy policy", href: "/en/privacy" }] });
+  assert.equal(a.privacyPolicyLink, "/en/privacy");
+  const gdpr = run("", { links: [{ text: "GDPR", href: "/legal" }] });
+  assert.equal(gdpr.privacyPolicyLink, "/legal");
+});

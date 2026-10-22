@@ -178,7 +178,7 @@ export function analyzeConsent(input: ConsentInput): ConsentAnalysis {
   const cookiePolicyLink = input.links.find((_, i) => /cookie/.test(linkHay[i]))?.href ?? null;
   const privacyPolicyLink =
     input.links.find((_, i) =>
-      /privacy|gdpr|data protection|ochran[ay] (?:osobnich|udaju|soukromi)|osobnich udaju|zpracovani (?:osobnich|udaju)|zasady ochrany|soukromi/.test(
+      /\bprivacy|\bgdpr\b|data protection|ochran[ay] (?:osobnich|udaju|soukromi)|osobnich udaju|zpracovani (?:osobnich|udaju)|zasady ochrany|\bsoukromi/.test(
         linkHay[i]
       )
     )?.href ?? null;
