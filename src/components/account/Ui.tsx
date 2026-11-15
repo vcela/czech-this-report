@@ -102,3 +102,7 @@ export function UptimeBadge({
   if (site.up_state === "up") return <span className="text-sm text-score-green">● {t.up}</span>;
   return <span className="text-sm text-muted">○ {t.pending}</span>;
 }
+
+/** Same thresholds everywhere an uptime share is coloured (day bars, dashboard). */
+export const uptimeColor = (pct: number | null) =>
+  pct === null ? "var(--surface-2)" : pct >= 0.999 ? "var(--green)" : pct >= 0.98 ? "var(--orange)" : "var(--red)";

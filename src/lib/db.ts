@@ -161,6 +161,22 @@ export function getDb(): Database.Database {
       amount REAL NOT NULL,
       PRIMARY KEY (site_id, campaign)
     );
+    CREATE TABLE IF NOT EXISTS uptime_checks (
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      at INTEGER NOT NULL,
+      ok INTEGER NOT NULL,
+      ms INTEGER,
+      detail TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_uptime_checks ON uptime_checks(site_id, at);
+    CREATE TABLE IF NOT EXISTS uptime_incidents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      started_at INTEGER NOT NULL,
+      ended_at INTEGER,
+      detail TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_uptime_incidents ON uptime_incidents(site_id, started_at);
   `);
   // Columns added after the first release (SQLite has no ADD COLUMN IF NOT EXISTS).
   for (const col of [

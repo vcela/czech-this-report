@@ -149,7 +149,7 @@ export async function uptimeAction(fd: FormData) {
   setUptime(user.id, site.id, on);
   // Show a real status right away instead of "waiting for the first check".
   if (on) await checkSite(getSite(user.id, site.id)!);
-  redirect(`${path}/setup#uptime`);
+  redirect(`${path}/uptime`);
 }
 
 export async function saveGoalsAction(fd: FormData) {

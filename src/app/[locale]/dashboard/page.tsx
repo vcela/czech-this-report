@@ -13,6 +13,8 @@ import { CreditPill } from "@/components/account/CreditPill";
 import { aiConfigured } from "@/lib/ai";
 import { bandOf } from "@/components/report/ScoreGauge";
 import { SiteGroups } from "@/components/account/SiteGroups";
+import { uptimeShares } from "@/lib/uptime";
+import { uptimeColor } from "@/components/account/Ui";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +106,9 @@ export default async function DashboardPage(props: Props) {
   const groups = listGroups(user.id);
   const rows = await portfolio(user.id, sites);
   const sorted = sortRows(rows, sort);
+  const upShare = uptimeShares(user.id);
+  const down = rows.filter((r) => r.site.uptime_on && r.site.up_state === "down");
+  const upPct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const num = new Intl.NumberFormat(locale);
   const pct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const maxVisitors = Math.max(1, ...rows.map((r) => r.visitors));
@@ -199,6 +204,25 @@ export default async function DashboardPage(props: Props) {
       ) : (
         <>
           <p className="text-muted mb-8">{p.intro}</p>
+
+          {down.length > 0 && (
+            <section role="alert" aria-labelledby="down-h" className="rounded-xl border-2 border-score-red bg-surface p-4 mb-8">
+              <h2 id="down-h" className="font-semibold text-score-red mb-2">● {t.uptime.overviewTitle}</h2>
+              <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                {down.map((r) => (
+                  <li key={r.site.id}>
+                    <Link href={href(r, "/uptime")} className="font-semibold underline break-all">{r.site.host}</Link>
+                    {r.site.up_changed_at && (
+                      <span className="text-muted">
+                        {" "}
+                        {fill(t.uptime.since, { time: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(r.site.up_changed_at) })}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* ---------- Totals ---------- */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-10">
@@ -306,6 +330,11 @@ export default async function DashboardPage(props: Props) {
                         {r.site.uptime_on && r.site.up_state === "down" ? (
                           <span className="ml-2 text-xs font-semibold text-score-red whitespace-nowrap">● {t.uptime.down}</span>
                         ) : null}
+                        {upShare.has(r.site.id) && (
+                          <span className="block text-xs" style={{ color: uptimeColor(upShare.get(r.site.id)!) }}>
+                            {fill(t.uptime.share30, { pct: upPct.format(upShare.get(r.site.id)!) })}
+                          </span>
+                        )}
                         {top && <span className="block text-xs text-muted truncate">{recText(top)}</span>}
                       </span>
                       <span>

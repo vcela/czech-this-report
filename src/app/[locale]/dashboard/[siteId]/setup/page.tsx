@@ -5,13 +5,13 @@ import { getDict } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
 import { getSite } from "@/lib/sites";
 import {
-  checkSetupAction, deleteSiteAction, uptimeAction, disconnectGoogleAction, saveGoalsAction, setPropertyAction, verifySiteAction,
+  checkSetupAction, deleteSiteAction, disconnectGoogleAction, saveGoalsAction, setPropertyAction, verifySiteAction,
 } from "../../../account-actions";
 import { googleConfigured, hasGoogle, listProperties } from "@/lib/google";
 import { OPTIONAL, STEPS, autoCheck, buildSetupPrompt, setupStatus, siteSnippets, type StepId, type StepState } from "@/lib/setup";
 import { SubmitButton } from "@/components/account/Forms";
 import { CopyButton } from "@/components/account/CopyButton";
-import { Flash, Hidden, UptimeBadge, fill } from "@/components/account/Ui";
+import { Flash, Hidden, fill } from "@/components/account/Ui";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +103,6 @@ export default async function SetupPage(props: Props) {
     status = setupStatus(site, user.id);
   }
   const snip = siteSnippets(site);
-  const when = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(ms);
   // Why the key file didn't pass, in words (404, wrong content, no answer).
   const keyError = (() => {
     if (status.indexnow === "done" || !site.indexnow_error) return null;
@@ -348,36 +347,6 @@ export default async function SetupPage(props: Props) {
 
       {/* ---------- Steps ---------- */}
       {STEPS.map((id, i) => step(id, i + 1, bodies[id]))}
-
-      {/* ---------- Uptime ---------- */}
-      <section id="uptime" aria-labelledby="up-h" className="rounded-xl border border-border bg-surface p-5 sm:p-6 mt-6 scroll-mt-20">
-        <div className="grid md:grid-cols-[1fr_auto] gap-5 items-start">
-          <div>
-            <h2 id="up-h" className="font-semibold mb-1">{t.uptime.title}</h2>
-            <p className="text-sm text-muted">{t.uptime.text}</p>
-            <p className="text-sm mt-3" role="status">
-              {!site.uptime_on ? (
-                <span className="text-muted">{t.uptime.disabled}</span>
-              ) : (
-                <>
-                  <UptimeBadge site={site} t={t.uptime} locale={locale} />
-                  {site.up_checked_at && (
-                    <span className="block text-xs text-muted mt-1">
-                      {fill(t.uptime.lastCheck, { time: when(site.up_checked_at), detail: site.up_detail ?? "" })}
-                    </span>
-                  )}
-                  <span className="block text-xs text-muted mt-1">{fill(t.uptime.emailTo, { email: user.email })}</span>
-                </>
-              )}
-            </p>
-          </div>
-          <form action={uptimeAction}>
-            {hidden}
-            <input type="hidden" name="on" value={site.uptime_on ? "0" : "1"} />
-            <SubmitButton variant={site.uptime_on ? "secondary" : "primary"}>{site.uptime_on ? t.uptime.off : t.uptime.on}</SubmitButton>
-          </form>
-        </div>
-      </section>
 
       {/* Two steps on purpose: removing a site deletes its statistics for good. */}
       <details className="mt-8 pt-4 border-t border-border">

@@ -39,6 +39,7 @@ export default async function SiteLayout(props: {
           { href: "/search", label: t.tabs.search },
           { href: "/ai", label: t.tabs.ai },
           { href: "/audit", label: t.tabs.health },
+          { href: "/uptime", label: t.tabs.uptime },
           { href: "/setup", label: t.tabs.setup },
         ]}
       />
