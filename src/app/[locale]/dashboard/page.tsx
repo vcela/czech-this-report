@@ -303,6 +303,9 @@ export default async function DashboardPage(props: Props) {
                       </span>
                       <span className="min-w-0 col-span-2 lg:col-span-1">
                         <span className="font-semibold break-all">{r.site.host}</span>
+                        {r.site.uptime_on && r.site.up_state === "down" ? (
+                          <span className="ml-2 text-xs font-semibold text-score-red whitespace-nowrap">● {t.uptime.down}</span>
+                        ) : null}
                         {top && <span className="block text-xs text-muted truncate">{recText(top)}</span>}
                       </span>
                       <span>

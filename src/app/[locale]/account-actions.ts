@@ -16,6 +16,7 @@ import { sitemapEntries } from "@/lib/crawl";
 import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
 import { getStats, parseGoals, setCampaignCost } from "@/lib/analytics";
 import { runSetupChecks } from "@/lib/setup";
+import { checkSite, setUptime } from "@/lib/uptime";
 import { NotEnoughCredits, PRICES, assertCredits, type CreditKind } from "@/lib/credits";
 
 const loc = (fd: FormData): Locale => {
@@ -140,6 +141,15 @@ export async function deleteSiteAction(fd: FormData) {
   const { locale, user, site } = await ownedSite(fd);
   deleteSite(user.id, site.id);
   redirect(`/${locale}/dashboard`);
+}
+
+export async function uptimeAction(fd: FormData) {
+  const { user, site, path } = await ownedSite(fd);
+  const on = fd.get("on") === "1";
+  setUptime(user.id, site.id, on);
+  // Show a real status right away instead of "waiting for the first check".
+  if (on) await checkSite(getSite(user.id, site.id)!);
+  redirect(`${path}/setup#uptime`);
 }
 
 export async function saveGoalsAction(fd: FormData) {

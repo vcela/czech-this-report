@@ -4,6 +4,7 @@ import { aiConfigured, parsePrompts, runGeoCheck } from "./ai";
 import { PRICES, remainingCredits } from "./credits";
 import { runInspection } from "./indexing";
 import { auditSite, sitesDueForAudit, type Site } from "./sites";
+import { UPTIME_INTERVAL_MS, checkAll } from "./uptime";
 
 const TICK_MS = 60 * 60 * 1000;
 const WEEK = 7 * 86_400_000;
@@ -76,4 +77,18 @@ export function startScheduler(): void {
   };
   setTimeout(tick, 2 * 60 * 1000).unref();
   setInterval(tick, TICK_MS).unref();
+
+  // Own timer: an hour-long audit tick must not delay a down alert.
+  let checking = false;
+  setInterval(async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      await checkAll();
+    } catch (e) {
+      console.error("Uptime tick failed", e);
+    } finally {
+      checking = false;
+    }
+  }, UPTIME_INTERVAL_MS).unref();
 }

@@ -5,6 +5,7 @@ import { getDict } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
 import { getSite } from "@/lib/sites";
 import { SiteTabs } from "@/components/account/SiteTabs";
+import { UptimeBadge } from "@/components/account/Ui";
 
 /** Shared header and tabs. Each page still does its own auth check (layouts don't re-render on navigation). */
 export default async function SiteLayout(props: {
@@ -29,6 +30,7 @@ export default async function SiteLayout(props: {
         <p className={`text-sm ${site.verified_at ? "text-score-green" : "text-score-orange"}`}>
           {site.verified_at ? t.verified : t.notVerified}
         </p>
+        <UptimeBadge site={site} t={t.uptime} locale={locale} />
       </div>
       <SiteTabs
         base={base}

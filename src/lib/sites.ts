@@ -29,6 +29,12 @@ export interface Site {
   indexnow_ok_at: number | null;
   indexnow_error: string | null;
   group_id: number | null;
+  uptime_on: number;
+  up_state: "up" | "down" | null;
+  up_fails: number;
+  up_changed_at: number | null;
+  up_checked_at: number | null;
+  up_detail: string | null;
 }
 
 export interface SiteRow extends Site {

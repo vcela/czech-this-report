@@ -82,3 +82,23 @@ export function Hidden({ locale, siteId }: { locale: string; siteId: string }) {
 
 export const fill = (tpl: string, params: Record<string, string | number>) =>
   tpl.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`));
+
+/** Online / down pill; nothing when monitoring is off. */
+export function UptimeBadge({
+  site,
+  t,
+  locale,
+}: {
+  site: { uptime_on: number; up_state: "up" | "down" | null; up_changed_at: number | null };
+  t: { up: string; down: string; pending: string; since: string };
+  locale: string;
+}) {
+  if (!site.uptime_on) return null;
+  const since = site.up_changed_at
+    ? " " + fill(t.since, { time: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(site.up_changed_at) })
+    : "";
+  if (site.up_state === "down")
+    return <span className="text-sm font-semibold text-score-red">● {t.down}{since}</span>;
+  if (site.up_state === "up") return <span className="text-sm text-score-green">● {t.up}</span>;
+  return <span className="text-sm text-muted">○ {t.pending}</span>;
+}

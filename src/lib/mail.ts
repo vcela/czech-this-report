@@ -102,3 +102,20 @@ export async function sendContactLeadEmail(lead: ContactLeadEmail): Promise<bool
     return false;
   }
 }
+
+/** Plain-text notification to an account owner. Returns false (never throws) when not sent. */
+export async function sendMail(to: string, subject: string, text: string): Promise<boolean> {
+  const resend = getClient();
+  if (!resend) {
+    console.warn(`RESEND_API_KEY is not set — skipping e-mail "${subject}".`);
+    return false;
+  }
+  try {
+    const { error } = await resend.emails.send({ from: SAFE_FROM_EMAIL, to, subject, text });
+    if (error) console.error("Resend failed to send e-mail", error);
+    return !error;
+  } catch (err) {
+    console.error("Resend threw while sending e-mail", err);
+    return false;
+  }
+}

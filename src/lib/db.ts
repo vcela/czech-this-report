@@ -175,6 +175,12 @@ export function getDb(): Database.Database {
     "indexnow_ok_at INTEGER",
     "indexnow_error TEXT",
     "group_id INTEGER REFERENCES site_groups(id) ON DELETE SET NULL",
+    "uptime_on INTEGER NOT NULL DEFAULT 1",
+    "up_state TEXT",
+    "up_fails INTEGER NOT NULL DEFAULT 0",
+    "up_changed_at INTEGER",
+    "up_checked_at INTEGER",
+    "up_detail TEXT",
   ]) {
     try {
       db.exec(`ALTER TABLE sites ADD COLUMN ${col}`);
