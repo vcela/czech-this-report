@@ -26,7 +26,11 @@ export default async function SiteLayout(props: {
         ← {t.back}
       </Link>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-3 mb-6">
-        <h1 className="text-3xl font-bold break-all">{site.host}</h1>
+        <h1 className="text-3xl font-bold break-all">
+          <a href={site.url} target="_blank" rel="noopener noreferrer" className="hover:text-accent hover:underline">
+            {site.host} <span aria-hidden className="text-muted text-xl">↗</span>
+          </a>
+        </h1>
         <p className={`text-sm ${site.verified_at ? "text-score-green" : "text-score-orange"}`}>
           {site.verified_at ? t.verified : t.notVerified}
         </p>
