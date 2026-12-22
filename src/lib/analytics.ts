@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { getDb } from "./db";
+import { getDb, memo } from "./db";
 import { classify, deviceOf, type SourceKind } from "./traffic";
 
 // ponytail: one timezone for "days" — the owner's. Per-site timezone when a
@@ -133,7 +133,12 @@ const ENTRY_OF = (col: "source" | "source_label" | "campaign") => `
      AND e.ts <= c.ts AND e.ts >= c.ts - 30 * 86400000
    ORDER BY e.ts DESC LIMIT 1)`;
 
+/** Up to a minute old: these are the heaviest queries, and the dashboard runs them for every site. */
 export function getStats(siteId: string, range: Range, goalPaths: string[]): Stats {
+  return memo(`stats:${siteId}:${range}:${dayOf(Date.now())}:${goalPaths.join("\n")}`, () => queryStats(siteId, range, goalPaths));
+}
+
+function queryStats(siteId: string, range: Range, goalPaths: string[]): Stats {
   const db = getDb();
   const today = Date.now();
   const to = dayOf(today);
@@ -280,6 +285,27 @@ export interface CampaignTotal {
  */
 export function campaignTotals(siteId: string, goalPaths: string[]): CampaignTotal[] {
   const db = getDb();
+  const { visits, conversions } = memo(`campaigns:${siteId}:${goalPaths.join("\n")}`, () => campaignResults(siteId, goalPaths));
+  // Not memoised: the owner edits these and expects to see them at once.
+  const costs = new Map(
+    (db.prepare("SELECT campaign, amount FROM campaign_costs WHERE site_id = ?").all(siteId) as { campaign: string; amount: number }[]).map(
+      (r) => [r.campaign, r.amount]
+    )
+  );
+  const names = new Set([...visits.map((v) => v.campaign), ...costs.keys()]);
+  return [...names]
+    .map((campaign) => ({
+      campaign,
+      cost: costs.get(campaign) ?? null,
+      visits: visits.find((v) => v.campaign === campaign)?.visits ?? 0,
+      conversions: conversions.get(campaign)?.n ?? 0,
+      revenue: conversions.get(campaign)?.revenue ?? 0,
+    }))
+    .sort((a, b) => b.visits - a.visits);
+}
+
+function campaignResults(siteId: string, goalPaths: string[]) {
+  const db = getDb();
   const conv = conversionWhere(goalPaths);
   const visits = db
     .prepare(
@@ -296,19 +322,5 @@ export function campaignTotals(siteId: string, goalPaths: string[]): CampaignTot
         .all(siteId, ...conv.params) as { k: string | null; n: number; revenue: number }[]
     ).map((r) => [r.k ?? "", r])
   );
-  const costs = new Map(
-    (db.prepare("SELECT campaign, amount FROM campaign_costs WHERE site_id = ?").all(siteId) as { campaign: string; amount: number }[]).map(
-      (r) => [r.campaign, r.amount]
-    )
-  );
-  const names = new Set([...visits.map((v) => v.campaign), ...costs.keys()]);
-  return [...names]
-    .map((campaign) => ({
-      campaign,
-      cost: costs.get(campaign) ?? null,
-      visits: visits.find((v) => v.campaign === campaign)?.visits ?? 0,
-      conversions: conversions.get(campaign)?.n ?? 0,
-      revenue: conversions.get(campaign)?.revenue ?? 0,
-    }))
-    .sort((a, b) => b.visits - a.visits);
+  return { visits, conversions };
 }

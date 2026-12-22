@@ -44,9 +44,13 @@ function open(sealed: string): string {
   return Buffer.concat([d.update(enc), d.final()]).toString("utf8");
 }
 
+/** Without a limit, a stuck Google call would keep the page loading for minutes. */
+const TIMEOUT_MS = 10_000;
+
 async function tokenRequest(params: Record<string, string>) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, ...params }),
   });
@@ -65,9 +69,19 @@ export async function connectGoogle(userId: number, code: string): Promise<void>
   dropCached(`gsc:${userId}:`);
 }
 
+/** Forgets the key and everything read with it, and tells Google to invalidate it. */
 export function disconnectGoogle(userId: number): void {
+  const row = getDb().prepare("SELECT refresh_token FROM google_tokens WHERE user_id = ?").get(userId) as { refresh_token: string } | undefined;
   getDb().prepare("DELETE FROM google_tokens WHERE user_id = ?").run(userId);
   access.delete(userId);
+  dropCached(`gsc:${userId}:`);
+  if (!row) return;
+  try {
+    const token = open(row.refresh_token);
+    fetch("https://oauth2.googleapis.com/revoke", { method: "POST", body: new URLSearchParams({ token }), signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => {});
+  } catch {
+    /* sealed with an older secret — nothing to revoke with */
+  }
 }
 
 export function hasGoogle(userId: number): boolean {
@@ -77,9 +91,21 @@ export function hasGoogle(userId: number): boolean {
 // ponytail: access tokens in process memory; a restart just refreshes again.
 const access = new Map<number, { token: string; exp: number }>();
 
+const refreshing = new Map<number, Promise<string>>();
+
 async function accessToken(userId: number): Promise<string> {
   const hit = access.get(userId);
   if (hit && hit.exp > Date.now() + 60_000) return hit.token;
+  // The dashboard asks for every site at once; one refresh serves them all.
+  let job = refreshing.get(userId);
+  if (!job) {
+    job = refreshToken(userId).finally(() => refreshing.delete(userId));
+    refreshing.set(userId, job);
+  }
+  return job;
+}
+
+async function refreshToken(userId: number): Promise<string> {
   const row = getDb().prepare("SELECT refresh_token FROM google_tokens WHERE user_id = ?").get(userId) as
     | { refresh_token: string }
     | undefined;
@@ -109,6 +135,7 @@ export class GoogleNotConnected extends Error {}
 
 async function api<T>(userId: number, url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     ...init,
     headers: { authorization: `Bearer ${await accessToken(userId)}`, "content-type": "application/json", ...init?.headers },
   });
@@ -152,6 +179,9 @@ export interface GscSummary {
   to: string;
 }
 
+/** Yesterday's numbers shown at once beat fresh ones after a wait. */
+const STALE_MS = 3 * 86_400_000;
+
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 export function searchSummary(userId: number, property: string, days: number, host: string): Promise<GscSummary> {
@@ -161,7 +191,7 @@ export function searchSummary(userId: number, property: string, days: number, ho
   // A folder usually shares the domain's property; count only its own pages.
   const pages = sitePagePattern(host);
   const dimensionFilterGroups = pages ? [{ filters: [{ dimension: "page", operator: "includingRegex", expression: pages }] }] : undefined;
-  return cached(`gsc:${userId}:sa:${property}:${days}:${to}${siteBase(host)}`, 6 * 3600_000, async () => {
+  return cached(`gsc:${userId}:sa:${property}:${days}:${siteBase(host)}`, 6 * 3600_000, async () => {
     const q = (dimensions: string[], rowLimit: number) =>
       api<{ rows?: { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number }[] }>(
         userId,
@@ -176,7 +206,7 @@ export function searchSummary(userId: number, property: string, days: number, ho
       from,
       to,
     };
-  });
+  }, STALE_MS);
 }
 
 export interface SitemapStatus {
@@ -192,7 +222,7 @@ export function listSitemaps(userId: number, property: string) {
   return cached(`gsc:${userId}:sm:${property}`, 3600_000, async () => {
     const r = await api<{ sitemap?: SitemapStatus[] }>(userId, `${WM}/${enc(property)}/sitemaps`);
     return r.sitemap ?? [];
-  });
+  }, STALE_MS);
 }
 
 export async function submitSitemap(userId: number, property: string, sitemapUrl: string): Promise<void> {

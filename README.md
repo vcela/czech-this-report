@@ -48,7 +48,8 @@ that touches storage.
 
 ```
 src/lib/audit/
-  fetcher.ts     fetches page, robots.txt, sitemap, llms.txt (+ SSRF guard)
+  fetcher.ts     fetches page, robots.txt, sitemap, llms.txt
+  safeFetch.ts   refuses connections to private addresses (SSRF guard)
   catalog.ts     every check: bilingual copy, impact/effort, role, WCAG mapping
   checks/        seo.ts · ai.ts · a11y.ts (axe-core in jsdom + static checks)
   psi.ts         PageSpeed Insights with honest "basic measurements" fallback
@@ -57,7 +58,7 @@ src/lib/audit/
 src/lib/db.ts    SQLite: reports (unique 10-char ids), leads
 src/app/api/     audit + contact endpoints (rate-limited, honeypot)
 src/app/[locale] en/cs routes: home, report/[id], methodology, guides, about
-src/proxy.ts     locale redirect (Accept-Language aware)
+src/proxy.ts     locale redirect (Accept-Language aware), Content-Security-Policy
 ```
 
 Key design rules (from `plan.md`):

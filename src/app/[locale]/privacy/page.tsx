@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LegalPage, type LegalContent } from "@/components/LegalPage";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { CREATOR, RETENTION } from "@/lib/site";
@@ -9,7 +10,7 @@ interface Props {
 }
 
 /** Date this policy text was last edited. Bump it whenever the copy changes. */
-const UPDATED = "2026-10-03";
+const UPDATED = "2026-12-22";
 
 const reportMonths = Math.round(RETENTION.reportDays / 30);
 const leadYears = Math.round(RETENTION.leadDays / 365);
@@ -18,10 +19,10 @@ const leadYears = Math.round(RETENTION.leadDays / 365);
 const registered = (idLabel: string) =>
   [CREATOR.ico && `${idLabel} ${CREATOR.ico}`, CREATOR.address].filter(Boolean).join(", ");
 
-const content: Record<Locale, { intro: string; sections: { h: string; body: string[] }[] }> = {
+const content: Record<Locale, LegalContent> = {
   en: {
     intro:
-      "This page explains what happens to data when you use Czech Th!s Report — what is stored, why, for how long, and who else sees it. It is deliberately short, because the tool deliberately collects very little.",
+      "This page explains what happens to data when you use Czech Th!s Report — what is stored, why, for how long, and who else sees it. The tool deliberately collects as little as it can.",
     sections: [
       {
         h: "Who is responsible",
@@ -46,37 +47,54 @@ const content: Record<Locale, { intro: string; sections: { h: string; body: stri
         ],
       },
       {
-        h: "What we do not do",
+        h: "Cookies, statistics and technical data",
         body: [
-          "This site runs no analytics, no advertising pixels and no third-party tracking of any kind. The fonts are served from our own server, not from Google Fonts.",
-          "The only cookie is a sign-in cookie, and it is set only if you sign in to the account area (currently a closed test). It holds a random session key, is strictly necessary for staying signed in, and expires after 30 days or when you sign out.",
-          "Your IP address is held in the server's memory for a few minutes purely to enforce the rate limit (a cap of 10 audits per 10 minutes). It is never written to a database and disappears when the server restarts.",
+          "We count visits to this site with our own tool: the page viewed, the referring site, campaign tags, screen size and whether a form was sent. It stores nothing in your browser and sets no cookies. To avoid counting you twice, the server turns your IP address and browser type into a hash using a key that is replaced every day and deleted; the IP address itself is not stored. The statistics are deleted after 25 months. There are no advertising pixels and no third-party tracking, and fonts are served from our own server.",
+          "The site uses only strictly necessary cookies, so there is no cookie banner. A sign-in cookie is set when you sign in to the account area (currently a closed test); it holds a random session key and expires after 30 days or when you sign out. Another one is set for up to 10 minutes while an account owner connects Google, to protect the connection from being hijacked.",
+          "Your IP address is held in the server's memory for a few minutes to limit the number of audits, messages and sign-in attempts. We never write it to our database. Our hosting provider also keeps short-term technical logs of requests, including IP addresses, to run and secure the service.",
           "The “mark as resolved” ticks in a report are saved in your own browser (localStorage). They never reach our server and we cannot read them.",
         ],
       },
       {
         h: "The account area (closed test)",
         body: [
+          "For the account itself we store your e-mail address, a hash of your password (never the password), your websites and their settings, and a log of AI feature use. We use the e-mail address for signing in and for outage alerts, which you can turn off for each website. We keep the account until you ask us to delete it; the AI log is deleted after 25 months, availability checks after 90 days and the list of outages after 25 months.",
           "Signed-in owners can add their own websites. For those sites we store weekly audit reports and, if the owner installs our measuring code, visitor statistics of that website: pages viewed, the referring site, campaign tags, screen size and conversions. IP addresses are not stored — an anonymous visitor is counted through a hash with a salt that is deleted daily; a random identifier is kept in the visitor's browser only after they consent to cookies on that website. For these statistics the website's owner is the controller and we process them on their behalf. They are deleted after 25 months, or immediately when the site is removed.",
           "If the owner installs the optional crawler log, their server reports visits of search engine and AI robots (robot name, page, response code). The robot's IP address is used only to verify it is genuine and is not stored.",
-          "If the owner connects Google Search Console, we keep an encrypted access key to read their search data and to submit their sitemap. Disconnecting deletes it.",
+          "If the owner connects Google Search Console, we keep an encrypted access key to read their search data and to submit their sitemap. Disconnecting deletes the key and the data read with it, and cancels the access at Google.",
         ],
       },
       {
         h: "Who else the data reaches",
         body: [
           "Railway (hosting) runs the server and therefore stores the database on our behalf.",
-          "Resend (e-mail delivery) transmits messages sent through the contact form.",
+          "Resend (Plus Five Five, Inc., e-mail delivery) transmits messages from the contact form and outage alerts.",
           "Google (Search Console API) — only for owners who connected it, to read their own search data.",
-          "OpenAI — in the account area only, it receives the public content of the owner's homepage, their questions, and search terms from their statistics, to check citations in ChatGPT and suggest topics. No visitor data is sent.",
+          "OpenAI — in the account area only, it receives the public content of the owner's homepage, their questions, and search terms from their statistics, to check citations in ChatGPT and suggest topics. No visitor identifiers are sent, and we ask OpenAI not to store the requests.",
           "Google PageSpeed Insights receives the address you submitted — that is how the loading-speed measurement is taken. Nothing about you personally is sent with it.",
-          "Nobody else. We do not sell data, share it for advertising, or use it to train anything.",
+          "Stripe — only if you decide to donate; the payment takes place on its website under its own terms.",
+          "Some of these companies are based in the USA, so data may be transferred outside the EU. The transfers rely on the EU–US Data Privacy Framework or on the standard contractual clauses approved by the European Commission. We will send you details on request.",
+          "Nobody else, unless the law requires it. We do not sell data, share it for advertising, or use it to train anything.",
+        ],
+      },
+      {
+        h: "Why we may process the data",
+        body: [
+          "Audits and accounts: to provide the service you asked for (performance of a contract, Article 6(1)(b) GDPR). Contact form: to answer you and take steps before a contract (Article 6(1)(b)); keeping the message afterwards rests on our legitimate interest in being able to show what was agreed (Article 6(1)(f)).",
+          "Visit statistics of this site, limiting the number of requests and technical logs: our legitimate interest in knowing how the site is used and in protecting it from abuse (Article 6(1)(f)). You can object to it at any time.",
+          "You don't have to give us any data, but without an address we can't run an audit and without an e-mail address we can't reply. We make no automated decisions about you.",
+        ],
+      },
+      {
+        h: "How we protect the data",
+        body: [
+          "All traffic is encrypted (HTTPS). Passwords and sign-in keys are stored only as hashes, and Google access keys are encrypted with a secret kept outside the database. Each account can reach only its own websites, and expired data is deleted automatically every day.",
         ],
       },
       {
         h: "Your rights",
         body: [
-          "Under the GDPR you can ask us for a copy of your data, for it to be corrected or deleted, for processing to be restricted, and you can object to processing based on legitimate interest. Where processing rests on your consent, you can withdraw it at any time.",
+          "Under the GDPR you can ask us for a copy of your data, for it to be corrected or deleted, for your data in a portable format, for processing to be restricted, and you can object to processing based on legitimate interest. Where processing rests on your consent, you can withdraw it at any time.",
           `Write to ${CREATOR.email} — no particular form is needed. If you believe we have handled your data badly, you can complain to the Czech data protection authority, Úřad pro ochranu osobních údajů (uoou.gov.cz).`,
         ],
       },
@@ -84,7 +102,7 @@ const content: Record<Locale, { intro: string; sections: { h: string; body: stri
   },
   cs: {
     intro:
-      "Tahle stránka popisuje, co se stane s daty, když použijete Czech Th!s Report — co se ukládá, proč, na jak dlouho a kdo další se k tomu dostane. Je záměrně krátká, protože nástroj záměrně sbírá minimum.",
+      "Tahle stránka popisuje, co se stane s daty, když použijete Czech Th!s Report — co se ukládá, proč, na jak dlouho a kdo další se k tomu dostane. Nástroj záměrně sbírá co nejméně.",
     sections: [
       {
         h: "Kdo za to odpovídá",
@@ -109,37 +127,54 @@ const content: Record<Locale, { intro: string; sections: { h: string; body: stri
         ],
       },
       {
-        h: "Co naopak neděláme",
+        h: "Cookies, statistiky a technické údaje",
         body: [
-          "Na tomhle webu neběží analytika, reklamní pixely ani jakékoli sledování třetích stran. Písma servírujeme z vlastního serveru, ne z Google Fonts.",
-          "Jediná cookie je přihlašovací a vzniká jen tehdy, když se přihlásíte do účtu (zatím v uzavřeném testování). Obsahuje náhodný klíč relace, je nezbytná pro to, abyste zůstali přihlášení, a zaniká po 30 dnech nebo odhlášením.",
-          "Vaši IP adresu držíme několik minut v paměti serveru, a to výhradně kvůli omezení počtu požadavků (limit 10 auditů za 10 minut). Nikdy se nezapisuje do databáze a s restartem serveru mizí.",
+          "Návštěvy tohoto webu počítáme vlastním nástrojem: zobrazenou stránku, web, ze kterého jste přišli, značky kampaní, velikost obrazovky a to, zda byl odeslán formulář. Do prohlížeče se kvůli tomu nic neukládá a nevzniká žádná cookie. Abychom vás nepočítali dvakrát, server z vaší IP adresy a typu prohlížeče vypočítá otisk pomocí klíče, který se každý den mění a maže; samotnou IP adresu neukládáme. Statistiky se mažou po 25 měsících. Reklamní pixely ani sledování třetích stran tu nejsou a písma načítáme z vlastního serveru.",
+          "Web používá jen nezbytné cookies, proto tu není cookie lišta. Přihlašovací cookie vzniká, když se přihlásíte do účtu (zatím v uzavřeném testování); obsahuje náhodný klíč relace a zaniká po 30 dnech nebo odhlášením. Další vzniká nejvýše na 10 minut, když vlastník účtu připojuje Google, a chrání připojení před zneužitím.",
+          "Vaši IP adresu držíme několik minut v paměti serveru, abychom omezili počet auditů, zpráv a pokusů o přihlášení. Do naší databáze ji nikdy nezapisujeme. Krátkodobé technické záznamy požadavků včetně IP adres vede také poskytovatel hostingu kvůli provozu a zabezpečení služby.",
           "Odškrtnutí „vyřešeno“ v reportu se ukládá ve vašem prohlížeči (localStorage). Na náš server se nikdy nedostane a nemůžeme si ho přečíst.",
         ],
       },
       {
         h: "Účty (uzavřené testování)",
         body: [
+          "K samotnému účtu ukládáme váš e-mail, otisk hesla (nikdy samotné heslo), vaše weby a jejich nastavení a záznam o používání funkcí s AI. E-mail slouží k přihlášení a k upozorněním na výpadky, která jdou u každého webu vypnout. Účet vedeme, dokud nepožádáte o jeho smazání; záznam o AI se maže po 25 měsících, kontroly dostupnosti po 90 dnech a seznam výpadků po 25 měsících.",
           "Přihlášení vlastníci si mohou přidat své weby. U nich ukládáme týdenní reporty z auditů a — pokud vlastník vloží náš měřicí kód — statistiky návštěvnosti daného webu: zobrazené stránky, web, ze kterého návštěvník přišel, značky kampaní, velikost obrazovky a konverze. IP adresy neukládáme — anonymního návštěvníka počítáme přes otisk se solí, která se každý den maže; náhodný identifikátor se v prohlížeči návštěvníka drží až poté, co na daném webu souhlasí s cookies. U těchto statistik je správcem vlastník webu a my je zpracováváme jeho jménem. Mažou se po 25 měsících, nebo hned po odebrání webu.",
           "Pokud vlastník nainstaluje volitelný záznam robotů, jeho server nám hlásí návštěvy robotů vyhledávačů a AI (název robota, stránka, kód odpovědi). IP adresu robota použijeme jen k ověření, že je pravý, a neukládáme ji.",
-          "Pokud vlastník připojí Google Search Console, uchováváme šifrovaný přístupový klíč ke čtení jeho dat z vyhledávání a k odeslání sitemapy. Odpojením se smaže.",
+          "Pokud vlastník připojí Google Search Console, uchováváme šifrovaný přístupový klíč ke čtení jeho dat z vyhledávání a k odeslání sitemapy. Odpojením smažeme klíč i data, která jsme s ním načetli, a přístup u Googlu zrušíme.",
         ],
       },
       {
         h: "Ke komu se údaje dostanou",
         body: [
           "Railway (hosting) provozuje server, a tím pádem pro nás uchovává databázi.",
-          "Resend (doručování e-mailů) přenáší zprávy odeslané z kontaktního formuláře.",
+          "Resend (Plus Five Five, Inc., doručování e-mailů) přenáší zprávy z kontaktního formuláře a upozornění na výpadky.",
           "Google (Search Console API) — jen u vlastníků, kteří ho připojili, ke čtení jejich vlastních dat z vyhledávání.",
-          "OpenAI — jen v účtech; dostává veřejný obsah úvodní stránky webu vlastníka, jeho otázky a hledané výrazy z jeho statistik, abychom ověřili citace v ChatGPT a navrhli témata. Data o návštěvnících se neposílají.",
+          "OpenAI — jen v účtech; dostává veřejný obsah úvodní stránky webu vlastníka, jeho otázky a hledané výrazy z jeho statistik, abychom ověřili citace v ChatGPT a navrhli témata. Identifikátory návštěvníků se neposílají a požadavky odesíláme s volbou, aby je OpenAI neukládala.",
           "Google PageSpeed Insights dostane adresu, kterou jste zadali — tak se měří rychlost načítání. Nic o vás osobně se s ní neposílá.",
-          "Nikdo další. Údaje neprodáváme, nesdílíme je pro reklamu ani na nich nic netrénujeme.",
+          "Stripe — jen pokud se rozhodnete přispět; platba probíhá na jeho webu a podle jeho podmínek.",
+          "Některé z těchto firem sídlí v USA, údaje se proto mohou předávat mimo EU. Předání stojí na rámci EU–USA pro ochranu údajů (Data Privacy Framework) nebo na standardních smluvních doložkách schválených Evropskou komisí. Podrobnosti vám na požádání pošleme.",
+          "Nikdo další, pokud nám to neukládá zákon. Údaje neprodáváme, nesdílíme je pro reklamu ani na nich nic netrénujeme.",
+        ],
+      },
+      {
+        h: "Proč údaje smíme zpracovávat",
+        body: [
+          "Audity a účty: poskytnutí služby, o kterou jste požádali (plnění smlouvy, čl. 6 odst. 1 písm. b) GDPR). Kontaktní formulář: odpověď na dotaz a kroky před uzavřením smlouvy (písm. b)); pozdější uchování zprávy stojí na našem oprávněném zájmu doložit, co bylo domluveno (písm. f)).",
+          "Statistiky návštěv tohoto webu, omezení počtu požadavků a technické záznamy: náš oprávněný zájem vědět, jak se web používá, a chránit ho před zneužitím (písm. f)). Proti tomu můžete kdykoli vznést námitku.",
+          "Žádné údaje nám dát nemusíte, ale bez adresy nespustíme audit a bez e-mailu vám neodpovíme. Automatizovaně o vás nerozhodujeme.",
+        ],
+      },
+      {
+        h: "Jak údaje chráníme",
+        body: [
+          "Veškerý přenos je šifrovaný (HTTPS). Hesla a přihlašovací klíče ukládáme jen jako otisky a přístupové klíče ke Googlu šifrujeme tajným klíčem, který leží mimo databázi. Každý účet se dostane jen ke svým webům a prošlá data se každý den automaticky mažou.",
         ],
       },
       {
         h: "Vaše práva",
         body: [
-          "Podle GDPR nás můžete požádat o kopii svých údajů, o jejich opravu nebo výmaz, o omezení zpracování a můžete vznést námitku proti zpracování založenému na oprávněném zájmu. Tam, kde zpracování stojí na vašem souhlasu, ho můžete kdykoli odvolat.",
+          "Podle GDPR nás můžete požádat o kopii svých údajů, o jejich opravu nebo výmaz, o předání v přenositelném formátu, o omezení zpracování a můžete vznést námitku proti zpracování založenému na oprávněném zájmu. Tam, kde zpracování stojí na vašem souhlasu, ho můžete kdykoli odvolat.",
           `Napište na ${CREATOR.email} — žádný formulář na to není potřeba. Pokud si myslíte, že jsme s vašimi údaji naložili špatně, můžete si stěžovat u Úřadu pro ochranu osobních údajů (uoou.gov.cz).`,
         ],
       },
@@ -165,27 +200,5 @@ export default async function PrivacyPage(props: Props) {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
   const dict = getDict(locale);
-  const c = content[locale];
-
-  return (
-    <article className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-3xl sm:text-4xl font-bold">{dict.privacy.title}</h1>
-      <p className="text-muted mt-3 text-lg leading-relaxed">{c.intro}</p>
-      <p className="mt-4 text-sm text-muted">
-        {dict.privacy.updated} <time dateTime={UPDATED}>{UPDATED}</time>
-      </p>
-      <div className="mt-10 space-y-10">
-        {c.sections.map((s) => (
-          <section key={s.h}>
-            <h2 className="text-xl font-bold mb-3">{s.h}</h2>
-            {s.body.map((par, i) => (
-              <p key={i} className="text-muted leading-relaxed mb-3">
-                {par}
-              </p>
-            ))}
-          </section>
-        ))}
-      </div>
-    </article>
-  );
+  return <LegalPage title={dict.privacy.title} updatedLabel={dict.privacy.updated} updated={UPDATED} content={content[locale]} />;
 }

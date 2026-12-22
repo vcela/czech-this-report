@@ -6,7 +6,7 @@ import { LocaleSwitch } from "./LocaleSwitch";
 
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="no-print border-b border-border bg-surface/60 backdrop-blur sticky top-0 z-40">
+    <header className="no-print border-b border-border bg-surface sticky top-0 z-40">
       <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
         <Link
           href={`/${locale}`}

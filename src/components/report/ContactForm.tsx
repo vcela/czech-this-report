@@ -20,10 +20,12 @@ export function ContactForm({
   labels,
   reportId,
   contactEmail,
+  privacyLink,
 }: {
   labels: ContactLabels;
   reportId?: string;
   contactEmail: string;
+  privacyLink: { href: string; label: string };
 }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
@@ -128,7 +130,9 @@ export function ContactForm({
               </p>
             )}
           </div>
-          <p className="sm:col-span-2 text-xs text-muted">{labels.privacy}</p>
+          <p className="sm:col-span-2 text-xs text-muted">{labels.privacy}{" "}
+            <a className="underline hover:text-foreground" href={privacyLink.href}>{privacyLink.label}</a>
+          </p>
         </form>
       )}
     </section>

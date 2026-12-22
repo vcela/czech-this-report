@@ -30,7 +30,7 @@ export function setupStatus(site: Site, userId: number): Record<StepId, StepStat
   return {
     verify: site.verified_at ? "done" : "todo",
     snippet: anyEvent ? "done" : site.snippet_found_at ? "partial" : "todo",
-    consent: has("SELECT 1 FROM events WHERE site_id = ? AND visitor LIKE 'c:%' LIMIT 1", site.id)
+    consent: has("SELECT 1 FROM events WHERE site_id = ? AND visitor >= 'c:' AND visitor < 'c;' LIMIT 1", site.id)
       ? "done"
       : anyEvent
         ? "partial"
@@ -66,11 +66,9 @@ export async function autoCheck(site: Site, status: Record<StepId, StepState>): 
   const last = lastAutoCheck.get(site.id) ?? 0;
   if (!open || Date.now() - last < 60_000) return false;
   lastAutoCheck.set(site.id, Date.now());
-  try {
-    await runSetupChecks(site);
-  } catch (e) {
-    console.error("Setup auto-check failed", e);
-  }
+  const check = runSetupChecks(site).catch((e) => console.error("Setup auto-check failed", e));
+  // A slow site must not hold up the page: the check finishes on its own and the next visit shows it.
+  await Promise.race([check, new Promise((r) => setTimeout(r, 1500))]);
   return true;
 }
 

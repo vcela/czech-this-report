@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { recordHit, type Hit } from "@/lib/analytics";
 import { inSite, siteDomain } from "@/lib/siteAddress";
+import { clientIp, rateLimited } from "@/lib/rateLimit";
 import { getSiteHost } from "@/lib/sites";
 import { isBotUserAgent } from "@/lib/traffic";
 
@@ -22,6 +23,9 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max
 export async function POST(req: NextRequest) {
   // Always 204: the script never retries, and a tracker that reports errors
   // back to visitors' consoles helps nobody.
+  // Far above any real visitor (or a whole office behind one address); stops a script from flooding the database.
+  const ip = clientIp(req.headers);
+  if (rateLimited("collect", ip, 300, 60_000) || Number(req.headers.get("content-length")) > 4000) return done();
   const text = await req.text();
   if (text.length > 4000) return done();
   let d: Record<string, unknown>;
@@ -52,7 +56,7 @@ export async function POST(req: NextRequest) {
     url,
     referrer: str(d.r, 2000),
     consentedId: /^[\w-]{8,64}$/.test(str(d.v, 64)) ? str(d.v, 64) : null,
-    ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "",
+    ip,
     ua,
     name: str(d.n, 100) || null,
     value: Number.isFinite(value) ? value : null,

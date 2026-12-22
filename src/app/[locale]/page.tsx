@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { AuditForm } from "@/components/AuditForm";
@@ -102,6 +103,10 @@ export default async function HomePage(props: Props) {
           />
         </div>
         <p className="mt-4 text-sm text-muted">{t.free}</p>
+        <p className="mt-2 text-xs text-muted">
+          {t.termsNote}{" "}
+          <Link href={`/${locale}/terms`} className="underline hover:text-foreground">{dict.nav.terms}</Link>
+        </p>
       </section>
 
       {/* Pillars */}

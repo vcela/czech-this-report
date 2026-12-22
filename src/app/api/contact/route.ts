@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveLead } from "@/lib/db";
 import { sendContactLeadEmail } from "@/lib/mail";
+import { clientIp, rateLimited } from "@/lib/rateLimit";
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function POST(req: NextRequest) {
-  let body: { name?: string; email?: string; message?: string; reportId?: string; website?: string };
+  if (rateLimited("contact", clientIp(req.headers), 5)) {
+    return NextResponse.json({ error: "rate-limit" }, { status: 429 });
+  }
+  let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = Object(await req.json());
   } catch {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
@@ -13,9 +19,9 @@ export async function POST(req: NextRequest) {
   if (body.website) {
     return NextResponse.json({ ok: true });
   }
-  const name = (body.name ?? "").trim().slice(0, 200);
-  const email = (body.email ?? "").trim().slice(0, 200);
-  const message = (body.message ?? "").trim().slice(0, 5000);
+  const name = str(body.name).replace(/\s+/g, " ").trim().slice(0, 200);
+  const email = str(body.email).trim().slice(0, 200);
+  const message = str(body.message).trim().slice(0, 5000);
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }

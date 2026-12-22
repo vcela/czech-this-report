@@ -10,6 +10,7 @@ const en = {
     guides: "Guides",
     about: "About & contact",
     privacy: "Privacy policy",
+    terms: "Terms of use",
     skipToContent: "Skip to content",
     switchLocale: "Přepnout do češtiny",
     switchLocaleShort: "Čeština",
@@ -34,6 +35,7 @@ const en = {
       "Measuring loading speed (this takes the longest)…",
       "Scoring and writing your report…",
     ],
+    termsNote: "By running an audit you agree to these rules:",
     free: "Free for everyone. No sign-up. Results saved under a link you can share.",
     pillarsTitle: "What we check",
     pillars: {
@@ -205,7 +207,7 @@ const en = {
       sending: "Sending…",
       sent: "Thanks! I'll get back to you within one business day.",
       error: "Sending failed — please try again or e-mail me directly.",
-      privacy: "Your details are used only to reply to this enquiry. Nothing else.",
+      privacy: "We use your details to reply to this enquiry and keep the message for 3 years.",
     },
     notFoundTitle: "Report not found",
     notFoundText: "This report doesn't exist or the link is incomplete. Reports are kept under their exact address — check the link, or run a new audit.",
@@ -226,6 +228,8 @@ const en = {
     title: "Privacy policy",
     updated: "Last updated",
   },
+
+  terms: { title: "Terms of use" },
 
   donate: {
     title: "Support this tool",
@@ -817,6 +821,7 @@ const cs: typeof en = {
     guides: "Průvodce",
     about: "O nástroji a kontakt",
     privacy: "Zásady ochrany osobních údajů",
+    terms: "Podmínky použití",
     skipToContent: "Přeskočit na obsah",
     switchLocale: "Switch to English",
     switchLocaleShort: "English",
@@ -840,6 +845,7 @@ const cs: typeof en = {
       "Měřím rychlost načítání (trvá nejdéle)…",
       "Počítám skóre a píšu report…",
     ],
+    termsNote: "Spuštěním auditu souhlasíte s pravidly:",
     free: "Zdarma pro všechny. Bez registrace. Výsledek se uloží pod odkaz, který můžete sdílet.",
     pillarsTitle: "Co kontrolujeme",
     pillars: {
@@ -1011,7 +1017,7 @@ const cs: typeof en = {
       sending: "Odesílám…",
       sent: "Díky! Ozvu se do jednoho pracovního dne.",
       error: "Odeslání se nepovedlo — zkuste to znovu, nebo mi napište přímo.",
-      privacy: "Vaše údaje použijeme jen k odpovědi na tuto poptávku. K ničemu jinému.",
+      privacy: "Vaše údaje použijeme k odpovědi na tuto poptávku a zprávu uchováme 3 roky.",
     },
     notFoundTitle: "Report nenalezen",
     notFoundText: "Tento report neexistuje, nebo je odkaz neúplný. Reporty se uchovávají pod přesnou adresou — zkontrolujte odkaz, nebo spusťte nový audit.",
@@ -1032,6 +1038,8 @@ const cs: typeof en = {
     title: "Zásady ochrany osobních údajů",
     updated: "Naposledy aktualizováno",
   },
+
+  terms: { title: "Podmínky použití" },
 
   donate: {
     title: "Podpořte provoz nástroje",

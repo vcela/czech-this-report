@@ -11,9 +11,17 @@ let db: Database.Database | null = null;
 
 export function getDb(): Database.Database {
   if (db) return db;
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
   db = new Database(path.join(DATA_DIR, "reports.db"));
   db.pragma("journal_mode = WAL");
+  // Every query runs on the web server's only thread, so a slow disk stalls all
+  // visitors. NORMAL skips the fsync per write; in WAL mode a power cut can lose
+  // the last few writes but never corrupts the file.
+  db.pragma("synchronous = NORMAL");
+  db.pragma("cache_size = -16000");
+  db.pragma("temp_store = MEMORY");
+  // Deleted rows are overwritten instead of lingering in free pages.
+  db.pragma("secure_delete = FAST");
   db.exec(`
     CREATE TABLE IF NOT EXISTS reports (
       id TEXT PRIMARY KEY,
@@ -77,7 +85,11 @@ export function getDb(): Database.Database {
       value REAL,
       device TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_events_site_day ON events(site_id, day);
+    CREATE INDEX IF NOT EXISTS idx_events_day ON events(site_id, day, type, visitor, entry);
+    DROP INDEX IF EXISTS idx_events_site_day;
+    CREATE INDEX IF NOT EXISTS idx_events_entry ON events(site_id, visitor, ts) WHERE entry = 1;
+    CREATE INDEX IF NOT EXISTS idx_events_conv ON events(site_id, ts) WHERE type IN ('form','event');
+    CREATE INDEX IF NOT EXISTS idx_events_campaign ON events(site_id, campaign) WHERE campaign IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_events_visitor ON events(site_id, visitor, ts);
     CREATE TABLE IF NOT EXISTS daily_salt (day TEXT PRIMARY KEY, salt TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS google_tokens (
@@ -168,7 +180,8 @@ export function getDb(): Database.Database {
       ms INTEGER,
       detail TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_uptime_checks ON uptime_checks(site_id, at);
+    CREATE INDEX IF NOT EXISTS idx_uptime_checks_ok ON uptime_checks(site_id, at, ok, ms);
+    DROP INDEX IF EXISTS idx_uptime_checks;
     CREATE TABLE IF NOT EXISTS uptime_incidents (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
@@ -209,9 +222,6 @@ export function getDb(): Database.Database {
            UPDATE sites SET bot_key = lower(hex(randomblob(24))) WHERE bot_key IS NULL;`);
   db.pragma("foreign_keys = ON");
   bootstrapAdmin(db);
-  // ponytail: pruned once per process start, not on a timer — the box restarts
-  // often enough and a stale row for a few hours breaks no promise. Move to a
-  // cron if the service ever stays up for months.
   prune(db);
   return db;
 }
@@ -239,8 +249,8 @@ function bootstrapAdmin(conn: Database.Database): void {
   console.log(`Created the first account for ${email}`);
 }
 
-/** Enforce the retention published in the privacy policy. */
-function prune(conn: Database.Database): void {
+/** Enforce the retention published in the privacy policy: on start and daily from the scheduler. */
+export function prune(conn: Database.Database = getDb()): void {
   const cutoff = (days: number) =>
     new Date(Date.now() - days * 86_400_000).toISOString();
   try {
@@ -255,6 +265,8 @@ function prune(conn: Database.Database): void {
     conn.prepare("DELETE FROM events WHERE ts < ?").run(analyticsCutoff);
     conn.prepare("DELETE FROM bot_hits WHERE ts < ?").run(analyticsCutoff);
     conn.prepare("DELETE FROM geo_results WHERE run_at < ?").run(analyticsCutoff);
+    conn.prepare("DELETE FROM uptime_incidents WHERE started_at < ?").run(analyticsCutoff);
+    conn.prepare("DELETE FROM ai_usage WHERE ts < ?").run(analyticsCutoff);
     conn.prepare("DELETE FROM api_cache WHERE fetched_at < ?").run(Date.now() - 7 * 86_400_000);
     conn
       .prepare("DELETE FROM leads WHERE created_at < ?")
@@ -305,20 +317,56 @@ export function saveLead(lead: {
     );
 }
 
-/** Memoise a slow external call (Google, OpenAI) in the database for `ttlMs`. */
-export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+const inFlight = new Map<string, Promise<unknown>>();
+
+/**
+ * Memoise a slow external call (Google, OpenAI) in the database for `ttlMs`.
+ * Up to `staleMs` past that the old value is returned at once and refreshed in
+ * the background, so a page never waits for someone else's API.
+ */
+export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>, staleMs = 0): Promise<T> {
   const conn = getDb();
   const row = conn.prepare("SELECT fetched_at, data FROM api_cache WHERE key = ?").get(key) as
     | { fetched_at: number; data: string }
     | undefined;
-  if (row && Date.now() - row.fetched_at < ttlMs) return JSON.parse(row.data) as T;
-  const fresh = await fn();
-  conn
-    .prepare("INSERT OR REPLACE INTO api_cache (key, fetched_at, data) VALUES (?, ?, ?)")
-    .run(key, Date.now(), JSON.stringify(fresh));
-  return fresh;
+  const age = row ? Date.now() - row.fetched_at : Infinity;
+  if (row && age < ttlMs) return JSON.parse(row.data) as T;
+  let job = inFlight.get(key) as Promise<T> | undefined;
+  if (!job) {
+    job = fn()
+      .then((fresh) => {
+        // dropCached() while the call ran: the result belongs to the old state, so don't store it.
+        if (inFlight.get(key) === job)
+          conn
+            .prepare("INSERT OR REPLACE INTO api_cache (key, fetched_at, data) VALUES (?, ?, ?)")
+            .run(key, Date.now(), JSON.stringify(fresh));
+        return fresh;
+      })
+      .finally(() => {
+        if (inFlight.get(key) === job) inFlight.delete(key);
+      });
+    inFlight.set(key, job);
+  }
+  if (row && age < ttlMs + staleMs) {
+    job.catch((e) => console.error(`Background refresh failed for ${key.split(":")[0]}`, e));
+    return JSON.parse(row.data) as T;
+  }
+  return job;
 }
 
 export function dropCached(prefix: string): void {
-  getDb().prepare("DELETE FROM api_cache WHERE key LIKE ?").run(prefix + "%");
+  for (const k of inFlight.keys()) if (k.startsWith(prefix)) inFlight.delete(k);
+  getDb().prepare("DELETE FROM api_cache WHERE substr(key, 1, ?) = ?").run(prefix.length, prefix);
+}
+
+const memory = new Map<string, { until: number; value: unknown }>();
+
+/** Keep the result of a heavy local query for a minute; the key must hold everything it depends on. */
+export function memo<T>(key: string, fn: () => T, ttlMs = 60_000): T {
+  const hit = memory.get(key);
+  if (hit && hit.until > Date.now()) return hit.value as T;
+  const value = fn();
+  if (memory.size > 500) memory.clear();
+  memory.set(key, { until: Date.now() + ttlMs, value });
+  return value;
 }

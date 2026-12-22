@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createSession, destroySession, findUserByEmail, requireUser, verifyPassword } from "@/lib/auth";
+import { NO_USER_HASH, createSession, destroySession, findUserByEmail, requireUser, verifyPassword } from "@/lib/auth";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { auditSlotFree } from "@/lib/audit/isolate";
 import {
@@ -18,6 +18,7 @@ import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, s
 import { getStats, parseGoals, setCampaignCost } from "@/lib/analytics";
 import { runSetupChecks } from "@/lib/setup";
 import { checkSite, setUptime } from "@/lib/uptime";
+import { clientIp, rateLimited } from "@/lib/rateLimit";
 import { NotEnoughCredits, PRICES, assertCredits, type CreditKind } from "@/lib/credits";
 
 const loc = (fd: FormData): Locale => {
@@ -25,29 +26,17 @@ const loc = (fd: FormData): Locale => {
   return isLocale(l) ? l : "en";
 };
 
-// naive in-memory limit per IP, same approach as /api/audit
-const attempts = new Map<string, { count: number; ts: number }>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_ATTEMPTS = 10;
-
 export type LoginState = { error?: "invalid" | "rate-limit" } | undefined;
 
 export async function login(_prev: LoginState, fd: FormData): Promise<LoginState> {
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const now = Date.now();
-  if (attempts.size > 5000) attempts.clear();
-  const a = attempts.get(ip);
-  if (a && now - a.ts < WINDOW_MS) {
-    if (a.count >= MAX_ATTEMPTS) return { error: "rate-limit" };
-    a.count++;
-  } else attempts.set(ip, { count: 1, ts: now });
+  if (rateLimited("login", clientIp(await headers()), 10)) return { error: "rate-limit" };
 
   const email = String(fd.get("email") ?? "").slice(0, 200);
   const password = String(fd.get("password") ?? "").slice(0, 200);
   const user = email && password ? findUserByEmail(email) : undefined;
-  if (!user || !(await verifyPassword(password, user.password_hash))) return { error: "invalid" };
+  const ok = await verifyPassword(password, user?.password_hash ?? NO_USER_HASH);
+  if (!user || !ok) return { error: "invalid" };
 
-  attempts.delete(ip);
   await createSession(user.id);
   redirect(`/${loc(fd)}/dashboard`);
 }

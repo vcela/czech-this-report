@@ -64,7 +64,7 @@ export async function verifyBot(bot: BotDef, ip: string): Promise<boolean | null
     } else {
       const url = bot.verify.ranges;
       const prefixes = await cached(`ranges:${url}`, 86_400_000, async () => {
-        const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; CzechThisReport)" } });
+        const res = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { "user-agent": "Mozilla/5.0 (compatible; CzechThisReport)" } });
         const j = (await res.json()) as { prefixes?: { ipv4Prefix?: string }[] };
         return (j.prefixes ?? []).map((p) => p.ipv4Prefix).filter(Boolean) as string[];
       });

@@ -23,6 +23,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(actual, expected);
 }
 
+/** Checked when the e-mail is unknown, so the response time doesn't reveal which accounts exist. */
+export const NO_USER_HASH = `scrypt$${"00".repeat(16)}$${"00".repeat(64)}`;
+
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Only a hash of the token is stored, so a leaked database can't be replayed as a login. */

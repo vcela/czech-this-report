@@ -1,7 +1,8 @@
-import { getDb } from "./db";
+import { getDb, memo } from "./db";
 import { sendMail } from "./mail";
 import { SITE_URL } from "./site";
 import { assertPublicHost } from "./audit/fetcher";
+import { safeFetch } from "./audit/safeFetch";
 import type { Site } from "./sites";
 
 export const UPTIME_INTERVAL_MS = 5 * 60_000;
@@ -23,7 +24,7 @@ export async function probe(url: string): Promise<{ ok: boolean; detail: string;
   const t0 = Date.now();
   try {
     assertPublicHost(url);
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       redirect: "follow",
       signal: AbortSignal.timeout(20_000),
       headers: { "user-agent": `CzechThisReport-Uptime/1.0 (+${SITE_URL})` },
@@ -156,8 +157,12 @@ export interface UptimeDay {
 /** Pure: per-day share of successful checks and average response time, oldest day first. */
 export function summarizeDays(rows: CheckRow[], now: number, days: number): UptimeDay[] {
   const by = new Map<string, { n: number; ok: number; ms: number; msN: number }>();
+  // Formatting 26,000 dates took longer than the query; a day never changes within an hour.
+  const hours = new Map<number, string>();
   for (const r of rows) {
-    const k = dayKey(r.at);
+    const hour = Math.floor(r.at / 3_600_000);
+    let k = hours.get(hour);
+    if (!k) hours.set(hour, (k = dayKey(r.at)));
     const d = by.get(k) ?? { n: 0, ok: 0, ms: 0, msN: 0 };
     d.n++;
     if (r.ok) {
@@ -217,6 +222,10 @@ export function uptimeHistory(siteId: string) {
 
 /** 30-day uptime per site for the dashboard, one query for all of a user's sites. */
 export function uptimeShares(userId: number): Map<string, number> {
+  return memo(`uptimeShares:${userId}`, () => queryShares(userId));
+}
+
+function queryShares(userId: number): Map<string, number> {
   const rows = getDb()
     .prepare(
       `SELECT c.site_id, AVG(c.ok) AS pct FROM uptime_checks c JOIN sites s ON s.id = c.site_id

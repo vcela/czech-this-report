@@ -58,15 +58,19 @@ function potentialImpressions(gsc: GscSummary): number {
 const WEIGHT = { fix: 3, idea: 1, setup: 0.5 };
 
 export async function portfolio(userId: number, sites: Site[]): Promise<PortfolioRow[]> {
-  const rows = await Promise.all(
-    sites.map(async (site) => {
+  // Google in parallel first; the loop below then finds it cached.
+  await Promise.all(sites.map((s) => getSearchSummaryForSite(userId, s, 28)));
+  const rows: PortfolioRow[] = [];
+  for (const site of sites) {
+      // SQLite blocks the only thread, so let waiting requests through between sites.
+      await new Promise((r) => setImmediate(r));
       const stats = getStats(site.id, 30, parseGoals(site.goal_paths));
       const input = await recInput(userId, site, stats);
       const recs = recommend(input);
       const [latest, prev] = siteHistory(site.id, 2);
       const { current: c, previous: p } = stats;
       const byDay = new Map(stats.daily.map((d) => [d.day, d.visitors]));
-      return {
+      rows.push({
         site,
         visitors: c.visitors,
         prevVisitors: p.visitors,
@@ -83,10 +87,9 @@ export async function portfolio(userId: number, sites: Site[]): Promise<Portfoli
         recs,
         attention: recs.reduce((a, r) => a + WEIGHT[r.tone], 0),
         rank: 0,
-        prevRank: null as number | null,
-      };
-    })
-  );
+        prevRank: null,
+      });
+  }
   const rankBy = (key: "visitors" | "prevVisitors") =>
     new Map([...rows].sort((a, b) => b[key] - a[key] || a.site.host.localeCompare(b.site.host)).map((r, i) => [r.site.id, i + 1]));
   const now = rankBy("visitors");

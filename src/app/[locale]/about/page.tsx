@@ -62,6 +62,9 @@ export default async function AboutPage(props: Props) {
             czech-this.com →
           </a>
         </p>
+        <p className="mt-3 text-sm text-muted">
+          {CREATOR.name}, IČO {CREATOR.ico}, {CREATOR.address}
+        </p>
       </article>
 
       {STRIPE_DONATE_URL && (
@@ -78,7 +81,7 @@ export default async function AboutPage(props: Props) {
         </section>
       )}
 
-      <ContactForm labels={dict.report.hire} contactEmail={CREATOR.email} />
+      <ContactForm labels={dict.report.hire} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
     </div>
   );
 }

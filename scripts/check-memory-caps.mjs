@@ -1,7 +1,7 @@
 /**
  * Verifies the memory guards hold, by auditing deliberately hostile local pages.
  *
- *   npm run build && npm start      (in another terminal)
+ *   npm run build && AUDIT_ALLOW_PRIVATE=1 npm start      (in another terminal; never set it in production)
  *   node scripts/check-memory-caps.mjs
  *
  * Fails if the HTML byte cap, the axe element cap, the jsdom cleanup or the
@@ -36,7 +36,7 @@ const audit = (url) =>
 
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 // public DNS name that resolves to 127.0.0.1 — assertPublicHost rejects a literal
-// loopback address, so this is how the local test server gets audited
+// loopback address, and AUDIT_ALLOW_PRIVATE lets safeFetch connect to it
 const target = `http://localtest.me:${PORT}/`;
 
 try {

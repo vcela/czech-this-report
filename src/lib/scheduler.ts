@@ -1,5 +1,5 @@
 import { auditSlotFree } from "./audit/isolate";
-import { getDb } from "./db";
+import { getDb, prune } from "./db";
 import { aiConfigured, parsePrompts, runGeoCheck } from "./ai";
 import { PRICES, remainingCredits } from "./credits";
 import { runInspection } from "./indexing";
@@ -50,6 +50,8 @@ export function startScheduler(): void {
   const g = globalThis as { __ctrScheduler?: boolean };
   if (g.__ctrScheduler) return; // dev hot-reload re-runs register()
   g.__ctrScheduler = true;
+
+  setInterval(() => prune(), 24 * 60 * 60 * 1000).unref();
 
   let running = false;
   const tick = async () => {

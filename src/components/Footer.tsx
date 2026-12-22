@@ -27,6 +27,9 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           <Link href={`/${locale}/privacy`} className="hover:text-foreground transition-colors">
             {dict.nav.privacy}
           </Link>
+          <Link href={`/${locale}/terms`} className="hover:text-foreground transition-colors">
+            {dict.nav.terms}
+          </Link>
           {STRIPE_DONATE_URL && (
             <a
               href={STRIPE_DONATE_URL}

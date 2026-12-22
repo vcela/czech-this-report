@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { safeFetch } from "./safeFetch";
 
 const UA =
   "Mozilla/5.0 (compatible; CzechThisReportBot/1.0; +https://report.czech-this.com/bot)";
@@ -62,7 +63,7 @@ async function timedFetch(
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
   try {
-    return await fetch(url, {
+    return await safeFetch(url, {
       redirect: "follow",
       // Every audit must reflect the live site. Belt-and-suspenders against
       // any caching layer: Next's own fetch data cache (default is already
@@ -94,7 +95,7 @@ export function normalizeUrl(input: string): string {
   return parsed.toString();
 }
 
-/** Reject obviously private/internal targets (basic SSRF guard). */
+/** Early, readable refusal of obviously private targets; safeFetch is the real guard. */
 export function assertPublicHost(url: string): void {
   const host = new URL(url).hostname.toLowerCase();
   if (
@@ -166,8 +167,10 @@ export function extractSitemapsFromRobots(robots: string, origin: string): strin
   return out;
 }
 
-export async function fetchSite(requestedUrl: string): Promise<SiteSnapshot> {
+/** `onPage` runs as soon as the page itself is in, before robots.txt and sitemaps. */
+export async function fetchSite(requestedUrl: string, onPage?: (page: FetchedPage) => void): Promise<SiteSnapshot> {
   const page = await fetchPage(requestedUrl);
+  onPage?.(page);
   const origin = new URL(page.finalUrl).origin;
 
   const [robotsRes, llmsRes, httpProbe] = await Promise.all([

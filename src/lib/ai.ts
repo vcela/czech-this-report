@@ -30,6 +30,7 @@ async function respond(opts: {
     headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
+      store: false, // otherwise OpenAI keeps every request for later retrieval
       input: opts.input,
       ...(opts.webSearch ? { tools: [{ type: "web_search" }] } : {}),
       ...(opts.schema

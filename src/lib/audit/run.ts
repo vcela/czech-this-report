@@ -21,7 +21,11 @@ export async function runAudit(inputUrl: string, prevId?: string): Promise<Repor
   const url = normalizeUrl(inputUrl);
   assertPublicHost(url);
 
-  const site = await fetchSite(url);
+  // PSI is by far the slowest part, so it starts the moment the final address is known.
+  let psiPromise: ReturnType<typeof getPerfMetrics> | undefined;
+  const site = await fetchSite(url, (page) => {
+    if (page.ok) psiPromise = getPerfMetrics(page.finalUrl, { ttfbMs: page.ttfbMs, htmlBytes: page.htmlBytes });
+  });
   if (!site.page.ok) {
     throw new AuditError(
       `The site responded with HTTP ${site.page.status}`,
@@ -29,17 +33,11 @@ export async function runAudit(inputUrl: string, prevId?: string): Promise<Repor
     );
   }
 
-  // PSI runs in parallel with the local checks — it's by far the slowest part
-  const psiPromise = getPerfMetrics(site.page.finalUrl, {
-    ttfbMs: site.page.ttfbMs,
-    htmlBytes: site.page.htmlBytes,
-  });
-
   const [aiRes, a11yRes] = await Promise.all([
     Promise.resolve(runAiChecks(site)),
     runA11yChecks(site),
   ]);
-  const perf = await psiPromise;
+  const perf = await psiPromise!;
   const seoRes = runSeoChecks(site, perf);
 
   const findings = sortFindings([

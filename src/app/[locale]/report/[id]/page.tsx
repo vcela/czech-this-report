@@ -359,7 +359,7 @@ export default async function ReportPage(props: Props) {
       </details>
 
       {/* Hire form */}
-      <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} />
+      <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
     </div>
   );
 }

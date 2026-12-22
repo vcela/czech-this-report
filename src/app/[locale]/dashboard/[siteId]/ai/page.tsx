@@ -52,7 +52,7 @@ export default async function AiPage(props: Props) {
   const rivals = citedInstead(latest, site.host);
   const topics = getSuggestion<TopicIdea[]>(site.id, `topics-${locale}`);
   const competitors = listCompetitors(site.id);
-  const own = siteHistory(site.id)[0];
+  const own = siteHistory(site.id, 1)[0];
   const pillars = ["ai", "seo", "a11y"] as const;
   const inputCls = "w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-foreground placeholder:text-muted/60 focus:border-accent";
 

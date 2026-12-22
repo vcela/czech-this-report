@@ -139,7 +139,7 @@ export function siteHistory(siteId: string, limit = 52): Report[] {
 
 /** Audit a registered site; chains prevId so the report page shows the delta. */
 export async function auditSite(site: Site): Promise<Report> {
-  const prev = siteHistory(site.id)[0];
+  const prev = siteHistory(site.id, 1)[0];
   const report = await runAuditIsolated(site.url, prev?.id);
   saveReport(report);
   getDb()
