@@ -4,6 +4,7 @@ import { BOT_UA_PATTERN } from "./bots";
 import { googleConfigured, hasGoogle } from "./google";
 import { checkIndexNowKey, indexNowKeyUrl } from "./indexing";
 import { SITE_URL } from "./site";
+import { siteDomain } from "./siteAddress";
 import { VERIFY_META, verifySite, type Site } from "./sites";
 
 /** Setup steps in the order an owner should do them. */
@@ -80,7 +81,7 @@ export function siteSnippets(site: Site) {
   return {
     origin,
     verifyMeta: `<meta name="${VERIFY_META}" content="${site.verify_token}">`,
-    verifyDns: `${site.host}  TXT  "${VERIFY_META}=${site.verify_token}"`,
+    verifyDns: `${siteDomain(site.host)}  TXT  "${VERIFY_META}=${site.verify_token}"`,
     stub: `<script>window.ctr=window.ctr||function(){(ctr.q=ctr.q||[]).push(arguments)}</script>`,
     script: `<script defer src="${origin}/ctr.js" data-site="${site.id}"></script>`,
     indexNowFile: `${site.indexnow_key}.txt`,
@@ -154,7 +155,7 @@ defined('ABSPATH') || exit;
 ${
     s.indexNowKey
       ? `// IndexNow key file, answered before WordPress renders anything.
-if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/${s.indexNowFile}') {
+if (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '${new URL(s.indexNowUrl).pathname}') {
     header('Content-Type: text/plain; charset=utf-8');
     echo '${s.indexNowKey}';
     exit;

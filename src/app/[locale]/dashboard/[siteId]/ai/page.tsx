@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
 import { getSite, listCompetitors, siteHistory } from "@/lib/sites";
+import { defaultBrand } from "@/lib/siteAddress";
 import { aiConfigured, citedInstead, parsePrompts, geoHistory, getSuggestion, MAX_PROMPTS, type TopicIdea } from "@/lib/ai";
 import {
   addCompetitorAction, auditCompetitorAction, findCompetitorsAction, removeCompetitorAction, runGeoAction,
@@ -75,7 +76,7 @@ export default async function AiPage(props: Props) {
           <label htmlFor="prompts" className="block font-medium mb-1.5">{t.promptsLabel}</label>
           <textarea id="prompts" name="prompts" rows={6} defaultValue={site.geo_prompts} className={`${inputCls} mb-3 text-sm`} maxLength={MAX_PROMPTS * 300} />
           <label htmlFor="brand" className="block font-medium mb-1.5">{t.brandLabel}</label>
-          <input id="brand" name="brand" defaultValue={site.brand} placeholder={site.host.split(".")[0]} className={`${inputCls} mb-3 max-w-sm`} />
+          <input id="brand" name="brand" defaultValue={site.brand} placeholder={defaultBrand(site.host)} className={`${inputCls} mb-3 max-w-sm`} />
           <div>
             <SubmitButton variant="secondary">{t.promptsSave}</SubmitButton>
           </div>

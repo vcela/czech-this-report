@@ -13,6 +13,7 @@ import {
 import { disconnectGoogle, getSearchSummaryForSite, listProperties, submitSitemap } from "@/lib/google";
 import { runInspection, submitIndexNow } from "@/lib/indexing";
 import { sitemapEntries } from "@/lib/crawl";
+import { siteDomain } from "@/lib/siteAddress";
 import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
 import { getStats, parseGoals, setCampaignCost } from "@/lib/analytics";
 import { runSetupChecks } from "@/lib/setup";
@@ -300,7 +301,7 @@ export async function addCompetitorAction(fd: FormData) {
   const raw = String(fd.get("domain") ?? "").trim();
   try {
     const domain = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.replace(/^www\./, "");
-    if (domain.includes(".") && domain !== site.host) addCompetitors(site.id, [{ domain, reason: "" }], "manual");
+    if (domain.includes(".") && domain !== siteDomain(site.host)) addCompetitors(site.id, [{ domain, reason: "" }], "manual");
   } catch {
     /* ignore garbage */
   }

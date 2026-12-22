@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import { sitemapEntries } from "./crawl";
 import { fetchTextIfOk } from "./audit/fetcher";
 import { inspectUrl } from "./google";
+import { siteBase } from "./siteAddress";
 import type { Site } from "./sites";
 
 /** Search Console's coverage states, grouped into what an owner can act on. */
@@ -115,7 +116,8 @@ export function lastInspection(siteId: string): number | null {
 /** Bing, Seznam, Yandex, Naver… share submissions made to this endpoint. */
 const INDEXNOW = "https://api.indexnow.org/indexnow";
 
-const keyFileUrl = (site: Site) => `${new URL(site.url).origin}/${site.indexnow_key}.txt`;
+/** In the site's own folder: IndexNow lets a key file vouch only for addresses at or below it. */
+const keyFileUrl = (site: Site) => `${new URL(site.url).origin}${siteBase(site.host)}/${site.indexnow_key}.txt`;
 export { keyFileUrl as indexNowKeyUrl };
 
 /** What we found at the key file URL; `found` is the start of the file when it doesn't match. */

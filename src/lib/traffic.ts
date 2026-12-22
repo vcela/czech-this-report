@@ -1,3 +1,5 @@
+import { inSite } from "./siteAddress";
+
 /**
  * Where a visit came from, from a page URL and its referrer. Pure — no DB —
  * so it can be unit-tested (npm run test:traffic).
@@ -74,8 +76,9 @@ export function classify(pageUrl: string, referrer: string, siteHost: string): C
   } catch {
     /* garbage referrer counts as none */
   }
-  const site = bareHost(siteHost);
-  const isInternal = refHost !== "" && (refHost === site || refHost.endsWith("." + site));
+  // For a site in a folder, the rest of the domain is another website. Needs the referrer's path:
+  // ponytail: a site with Referrer-Policy "origin" hides it and overcounts visits; send the base from ctr.js if that comes up.
+  const isInternal = refHost !== "" && inSite(referrer, siteHost);
 
   const medium = p.get("utm_medium") ?? "";
   const utmSource = p.get("utm_source")?.slice(0, 60) ?? "";
@@ -86,7 +89,7 @@ export function classify(pageUrl: string, referrer: string, siteHost: string): C
   if (/^(e-?mail|newsletter)$/i.test(medium)) return { ...base, kind: "email", label: utmSource || "E-mail" };
 
   // Moving between pages of the same site is not a new visit.
-  if (isInternal && !utmSource) return { ...base, kind: "internal", label: site };
+  if (isInternal && !utmSource) return { ...base, kind: "internal", label: siteHost };
 
   const host = refHost || bareHost(utmSource);
   if (!host) return { ...base, kind: "direct", label: "" };

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { recordHit, type Hit } from "@/lib/analytics";
+import { inSite, siteDomain } from "@/lib/siteAddress";
 import { getSiteHost } from "@/lib/sites";
 import { isBotUserAgent } from "@/lib/traffic";
 
@@ -39,17 +40,9 @@ export async function POST(req: NextRequest) {
   if (!host || !url) return done();
 
   // Only count hits from the site itself — a copied snippet on someone else's
-  // domain must not pollute the stats.
-  let pageHost: string;
-  try {
-    pageHost = new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return done();
-  }
+  // domain (or in another folder than the site's own) must not pollute the stats.
   const origin = req.headers.get("origin");
-  const originHost = origin ? origin.replace(/^https?:\/\//, "").replace(/:\d+$/, "").replace(/^www\./, "") : pageHost;
-  const belongs = (h: string) => h === host || h.endsWith("." + host);
-  if (!belongs(pageHost) || !belongs(originHost)) return done();
+  if (!inSite(url, host) || (origin && !inSite(origin, siteDomain(host)))) return done();
 
   const value = Number(d.val);
   recordHit({

@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { cached, dropCached, getDb } from "./db";
 import { SITE_URL } from "./site";
+import { siteBase, siteDomain, sitePagePattern } from "./siteAddress";
 
 /**
  * Google Search Console over plain REST + OAuth 2.0 — no SDK. `webmasters`
@@ -127,9 +128,11 @@ export function listProperties(userId: number) {
   });
 }
 
-/** The best Search Console property for a host: domain property first, then https / www variants. */
+/** The best Search Console property for a site: its own folder if it has one, then the domain, then https / www variants. */
 export function pickProperty(props: string[], host: string): string | null {
-  const order = [`sc-domain:${host}`, `https://${host}/`, `https://www.${host}/`, `http://${host}/`, `http://www.${host}/`];
+  const domain = siteDomain(host);
+  const variants = (h: string) => [`https://${h}/`, `https://www.${h}/`, `http://${h}/`, `http://www.${h}/`];
+  const order = [...(siteBase(host) ? variants(host) : []), `sc-domain:${domain}`, ...variants(domain)];
   return order.find((p) => props.includes(p)) ?? null;
 }
 
@@ -151,16 +154,19 @@ export interface GscSummary {
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export function searchSummary(userId: number, property: string, days: number): Promise<GscSummary> {
+export function searchSummary(userId: number, property: string, days: number, host: string): Promise<GscSummary> {
   // Search Console data lags by ~2 days; ending the window there avoids a fake dip.
   const to = isoDay(Date.now() - 2 * 86_400_000);
   const from = isoDay(Date.now() - (days + 1) * 86_400_000);
-  return cached(`gsc:${userId}:sa:${property}:${days}:${to}`, 6 * 3600_000, async () => {
+  // A folder usually shares the domain's property; count only its own pages.
+  const pages = sitePagePattern(host);
+  const dimensionFilterGroups = pages ? [{ filters: [{ dimension: "page", operator: "includingRegex", expression: pages }] }] : undefined;
+  return cached(`gsc:${userId}:sa:${property}:${days}:${to}${siteBase(host)}`, 6 * 3600_000, async () => {
     const q = (dimensions: string[], rowLimit: number) =>
       api<{ rows?: { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number }[] }>(
         userId,
         `${WM}/${enc(property)}/searchAnalytics/query`,
-        { method: "POST", body: JSON.stringify({ startDate: from, endDate: to, dimensions, rowLimit }) }
+        { method: "POST", body: JSON.stringify({ startDate: from, endDate: to, dimensions, rowLimit, dimensionFilterGroups }) }
       ).then((r) => (r.rows ?? []).map((x) => ({ key: x.keys?.[0] ?? "", clicks: x.clicks, impressions: x.impressions, ctr: x.ctr, position: x.position })));
     const [tot, queries, pages] = await Promise.all([q([], 1), q(["query"], 50), q(["page"], 25)]);
     return {
@@ -215,12 +221,12 @@ export async function inspectUrl(userId: number, property: string, url: string):
 /** Search summary for a site, or null when Google isn't connected / no property linked. */
 export async function getSearchSummaryForSite(
   userId: number,
-  site: { gsc_property: string | null },
+  site: { gsc_property: string | null; host: string },
   days: number
 ): Promise<GscSummary | null> {
   if (!site.gsc_property || !hasGoogle(userId)) return null;
   try {
-    return await searchSummary(userId, site.gsc_property, days);
+    return await searchSummary(userId, site.gsc_property, days, site.host);
   } catch (e) {
     if (!(e instanceof GoogleNotConnected)) console.error("Search Console query failed", e);
     return null;

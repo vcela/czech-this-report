@@ -4,6 +4,7 @@ import { getDb, getReport, saveReport } from "./db";
 import { assertPublicHost, fetchSite, normalizeUrl } from "./audit/fetcher";
 import { runAuditIsolated } from "./audit/isolate";
 import type { Report } from "./audit/types";
+import { parseSiteAddress, siteDomain } from "./siteAddress";
 
 /** How often a verified site is re-audited automatically. */
 export const AUDIT_INTERVAL_DAYS = 7;
@@ -14,6 +15,7 @@ export interface Site {
   id: string;
   user_id: number;
   url: string;
+  /** Domain without www, plus the folder if the site lives in one ("example.cz/job") — see siteAddress.ts */
   host: string;
   verify_token: string;
   verified_at: string | null;
@@ -67,9 +69,8 @@ export function getSite(userId: number, siteId: string): Site | null {
 
 /** Throws on an invalid/private address; returns the existing site if already added. */
 export function addSite(userId: number, input: string): string {
-  const url = new URL(normalizeUrl(input)).origin;
+  const { url, host } = parseSiteAddress(normalizeUrl(input));
   assertPublicHost(url);
-  const host = new URL(url).hostname.replace(/^www\./, "");
   const db = getDb();
   const existing = db
     .prepare("SELECT id FROM sites WHERE user_id = ? AND host = ?")
@@ -107,7 +108,7 @@ export function deleteSite(userId: number, siteId: string): void {
 export async function verifySite(site: Site): Promise<boolean> {
   const expected = `${VERIFY_META}=${site.verify_token}`;
   try {
-    const records = await resolveTxt(site.host);
+    const records = await resolveTxt(siteDomain(site.host));
     if (records.some((parts) => parts.join("") === expected)) return markVerified(site.id);
   } catch {
     /* no TXT records — fall through to the meta tag */

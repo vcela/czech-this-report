@@ -1,5 +1,6 @@
 import { getDb } from "./db";
 import { fetchSite } from "./audit/fetcher";
+import { defaultBrand, inSite, siteDomain } from "./siteAddress";
 import type { Site } from "./sites";
 import { PRICES, assertCredits, recordUsage, type Meter } from "./credits";
 
@@ -106,7 +107,7 @@ export async function runGeoCheck(site: Site): Promise<number> {
   const prompts = parsePrompts(site.geo_prompts);
   // The whole run or nothing: half a week's answers would skew the history.
   assertCredits(site.user_id, prompts.length * PRICES.geo);
-  const brand = (site.brand || site.host.split(".")[0]).toLowerCase();
+  const brand = (site.brand || defaultBrand(site.host)).toLowerCase();
   const save = getDb().prepare(
     `INSERT INTO geo_results (site_id, run_at, prompt, cited, mentioned, cited_urls, answer) VALUES (?, ?, ?, ?, ?, ?, ?)`
   );
@@ -114,9 +115,9 @@ export async function runGeoCheck(site: Site): Promise<number> {
   let n = 0;
   for (const prompt of prompts) {
     const a = await respond({ meter: { userId: site.user_id, siteId: site.id, kind: "geo" }, input: prompt, webSearch: true });
-    const cited = a.citations.some((u) => belongs(hostOf(u), site.host));
+    const cited = a.citations.some((u) => inSite(u, site.host));
     const lower = a.text.toLowerCase();
-    const mentioned = cited || lower.includes(site.host) || (brand.length > 2 && lower.includes(brand));
+    const mentioned = cited || lower.includes(site.host.toLowerCase()) || (brand.length > 2 && lower.includes(brand));
     save.run(site.id, runAt, prompt, cited ? 1 : 0, mentioned ? 1 : 0, JSON.stringify(a.citations.slice(0, 20)), a.text.slice(0, 4000));
     n++;
   }
@@ -149,7 +150,7 @@ export function geoHistory(siteId: string, runs = 8): GeoRun[] {
 export function citedInstead(run: GeoRun | undefined, siteHost: string): { domain: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const r of run?.results ?? []) {
-    for (const d of new Set(r.citedUrls.map(hostOf))) if (d && !belongs(d, siteHost)) counts.set(d, (counts.get(d) ?? 0) + 1);
+    for (const d of new Set(r.citedUrls.map(hostOf))) if (d && !belongs(d, siteDomain(siteHost))) counts.set(d, (counts.get(d) ?? 0) + 1);
   }
   return [...counts].map(([domain, count]) => ({ domain, count })).sort((a, b) => b.count - a.count).slice(0, 10);
 }
@@ -290,7 +291,7 @@ export async function findCompetitors(site: Site, locale: string): Promise<{ dom
   });
   return (JSON.parse(r.text) as { competitors: { domain: string; reason: string }[] }).competitors
     .map((c) => ({ domain: hostOf(c.domain.includes("://") ? c.domain : `https://${c.domain}`), reason: c.reason }))
-    .filter((c) => c.domain && !belongs(c.domain, site.host))
+    .filter((c) => c.domain && !belongs(c.domain, siteDomain(site.host)))
     .slice(0, 6);
 }
 
