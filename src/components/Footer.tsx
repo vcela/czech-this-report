@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { CREATOR, STRIPE_DONATE_URL } from "@/lib/site";
+import { STRIPE_DONATE_URL } from "@/lib/site";
+import { FooterCredit } from "./FooterCredit";
 
 export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
@@ -9,16 +10,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       <div className="mx-auto max-w-6xl px-4 py-8 flex flex-col sm:flex-row gap-6 sm:items-center justify-between text-sm text-muted">
         <div className="space-y-1">
           <p>
-            {dict.footer.made}{" "}
-            <span className="text-foreground font-medium">{CREATOR.name}</span>{" "}
-            {dict.footer.at}{" "}
-            <a
-              href={CREATOR.url}
-              rel="noopener"
-              className="text-accent hover:underline font-medium"
-            >
-              {CREATOR.studio}
-            </a>
+            <FooterCredit locale={locale} />
           </p>
           <p>{dict.footer.freeNote}</p>
         </div>

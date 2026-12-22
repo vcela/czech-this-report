@@ -234,8 +234,6 @@ const en = {
   },
 
   footer: {
-    made: "Created by",
-    at: "at",
     freeNote: "Free audit tool — no sign-up, no paywall.",
     a11yStatement: "Accessibility statement",
   },
@@ -1042,8 +1040,6 @@ const cs: typeof en = {
   },
 
   footer: {
-    made: "Vytvořil",
-    at: "ve studiu",
     freeNote: "Bezplatný auditní nástroj — bez registrace, bez paywallu.",
     a11yStatement: "Prohlášení o přístupnosti",
   },
