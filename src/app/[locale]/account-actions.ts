@@ -17,7 +17,7 @@ import { siteDomain } from "@/lib/siteAddress";
 import { aiConfigured, citedInstead, findCompetitors, geoHistory, runGeoCheck, saveSuggestion, suggestPrompts, suggestTopics, MAX_PROMPTS } from "@/lib/ai";
 import { getStats, parseGoals, setCampaignCost } from "@/lib/analytics";
 import { runSetupChecks } from "@/lib/setup";
-import { checkSite, setUptime } from "@/lib/uptime";
+import { checkSites, setUptime } from "@/lib/uptime";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 import { NotEnoughCredits, PRICES, assertCredits, type CreditKind } from "@/lib/credits";
 
@@ -138,7 +138,7 @@ export async function uptimeAction(fd: FormData) {
   const on = fd.get("on") === "1";
   setUptime(user.id, site.id, on);
   // Show a real status right away instead of "waiting for the first check".
-  if (on) await checkSite(getSite(user.id, site.id)!);
+  if (on) await checkSites([getSite(user.id, site.id)!]);
   redirect(`${path}/uptime`);
 }
 

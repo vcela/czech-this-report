@@ -412,7 +412,7 @@ const en = {
     noChanges: "Nothing changed — same problems as last time.",
     uptime: {
       title: "Uptime monitoring",
-      text: "Every 5 minutes we check that the homepage responds. When it stops responding twice in a row we e-mail you, and once more when it's back up.",
+      text: "Every 5 minutes we check that the homepage responds. When it stops responding twice in a row we e-mail you, and once more when it's back up. If several sites go down together, you get one e-mail listing them all.",
       on: "Turn on monitoring",
       off: "Turn off monitoring",
       disabled: "Monitoring is off.",
@@ -1222,7 +1222,7 @@ const cs: typeof en = {
     noChanges: "Beze změny, stejné problémy jako minule.",
     uptime: {
       title: "Hlídání dostupnosti",
-      text: "Každých 5 minut zkontrolujeme, že úvodní stránka odpovídá. Když dvakrát po sobě neodpoví, pošleme vám e-mail – a další, jakmile zase naběhne.",
+      text: "Každých 5 minut zkontrolujeme, že úvodní stránka odpovídá. Když dvakrát po sobě neodpoví, pošleme vám e-mail – a další, jakmile zase naběhne. Když spadne víc webů najednou, přijde jeden e-mail s jejich seznamem.",
       on: "Zapnout hlídání",
       off: "Vypnout hlídání",
       disabled: "Hlídání je vypnuté.",

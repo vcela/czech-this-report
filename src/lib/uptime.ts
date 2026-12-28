@@ -46,37 +46,92 @@ const fmtDuration = (ms: number) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 };
 
-async function alert(site: Site, kind: "down" | "up", detail: string, downSince: number | null) {
-  const user = getDb().prepare("SELECT email FROM users WHERE id = ?").get(site.user_id) as { email: string } | undefined;
-  if (!user) return;
-  const link = `${SITE_URL}/cs/dashboard/${site.id}`;
-  // ponytail: no per-user locale stored yet, so both languages in one e-mail.
-  const mail =
-    kind === "down"
-      ? {
-          subject: `🔴 ${site.host} je nedostupný / is down`,
-          text: [
-            `Web ${site.url} neodpovídá (${detail}). Ozveme se znovu, až zase naběhne.`,
-            ``,
-            `${site.url} is not responding (${detail}). We'll e-mail you again once it's back.`,
-            ``,
-            link,
-          ].join("\n"),
-        }
-      : {
-          subject: `🟢 ${site.host} zase běží / is back up`,
-          text: [
-            `Web ${site.url} zase odpovídá.${downSince ? ` Výpadek trval asi ${fmtDuration(Date.now() - downSince)}.` : ""}`,
-            ``,
-            `${site.url} is responding again.${downSince ? ` Downtime was about ${fmtDuration(Date.now() - downSince)}.` : ""}`,
-            ``,
-            link,
-          ].join("\n"),
-        };
-  await sendMail(user.email, mail.subject, mail.text);
+/** One site in an alert e-mail. `since` = when its outage began. */
+export interface AlertSite {
+  id: string;
+  host: string;
+  detail: string;
+  since: number | null;
 }
 
-export async function checkSite(site: Site): Promise<void> {
+/** Pure: everything that changed in one round of checks, plus what was already down, as one e-mail. */
+export function buildAlertMail(down: AlertSite[], up: AlertSite[], still: AlertSite[], now: number): { subject: string; text: string } {
+  const lasted = (s: AlertSite) => (s.since ? fmtDuration(now - s.since) : null);
+  const block = (title: string, list: AlertSite[], note: (s: AlertSite) => string | null) =>
+    list.length
+      ? [title, ...list.map((s) => { const n = note(s); return `- ${s.host}${n ? ` (${n})` : ""}`; }), ""]
+      : [];
+  const plus = (word: string) => (s: AlertSite) => [s.detail, lasted(s) && `${word} ${lasted(s)}`].filter(Boolean).join(", ");
+
+  const cs: string[] = [];
+  const en: string[] = [];
+  if (down.length) {
+    cs.push(down.length === 1 ? `${down[0].host} je nedostupný` : `Nedostupné weby: ${down.length}`);
+    en.push(down.length === 1 ? "is down" : `${down.length} sites down`);
+  }
+  if (up.length) {
+    cs.push(up.length === 1 ? `${up[0].host} zase běží` : `Zase běží weby: ${up.length}`);
+    en.push(up.length === 1 ? "is back up" : `${up.length} sites back up`);
+    if (still.length) {
+      cs.push(`stále nedostupné: ${still.length}`);
+      en.push(`${still.length} still down`);
+    }
+  }
+  const all = [...down, ...up];
+  // ponytail: no per-user locale stored yet, so both languages in one e-mail.
+  return {
+    subject: `${down.length ? "🔴" : still.length ? "🟠" : "🟢"} ${cs.join(", ")} / ${en.join(", ")}`,
+    text: [
+      ...block("Nově nedostupné:", down, (s) => s.detail),
+      ...block("Zase běží:", up, (s) => lasted(s) && `výpadek trval asi ${lasted(s)}`),
+      ...block("Stále nedostupné:", still, plus("už")),
+      ...(down.length || still.length ? ["Ozveme se znovu, až nedostupné weby naběhnou.", ""] : []),
+      "---",
+      "",
+      ...block("Just went down:", down, (s) => s.detail),
+      ...block("Back up:", up, (s) => lasted(s) && `was down for about ${lasted(s)}`),
+      ...block("Still down:", still, plus("for")),
+      ...(down.length || still.length ? ["We'll e-mail you again once they are back.", ""] : []),
+      all.length === 1 && !still.length ? `${SITE_URL}/cs/dashboard/${all[0].id}/uptime` : `${SITE_URL}/cs/dashboard`,
+    ].join("\n"),
+  };
+}
+
+interface Change {
+  site: Site;
+  kind: "down" | "up";
+  detail: string;
+  since: number | null;
+}
+
+/** One e-mail per owner for the whole round, however many sites changed. */
+async function notify(changes: Change[]): Promise<void> {
+  const db = getDb();
+  for (const userId of new Set(changes.map((c) => c.site.user_id))) {
+    const user = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+    if (!user) continue;
+    const mine = changes.filter((c) => c.site.user_id === userId);
+    const pick = (kind: Change["kind"]) =>
+      mine
+        .filter((c) => c.kind === kind)
+        .map((c) => ({ id: c.site.id, host: c.site.host, detail: c.detail, since: c.since }))
+        .sort((a, b) => a.host.localeCompare(b.host));
+    const down = pick("down");
+    const still = (
+      db
+        .prepare(
+          `SELECT id, host, COALESCE(up_detail, '') AS detail, up_changed_at AS since FROM sites
+           WHERE user_id = ? AND uptime_on = 1 AND up_state = 'down' ORDER BY host`
+        )
+        .all(userId) as AlertSite[]
+    ).filter((s) => !down.some((d) => d.id === s.id));
+    const mail = buildAlertMail(down, pick("up"), still, Date.now());
+    await sendMail(user.email, mail.subject, mail.text);
+  }
+}
+
+/** Probes and records one site; returns what the owner should hear about, if anything. */
+async function checkSite(site: Site): Promise<Change | null> {
   const { ok, detail, ms } = await probe(site.url);
   const n = nextState(site.up_state, site.up_fails, ok);
   const now = Date.now();
@@ -99,23 +154,53 @@ export async function checkSite(site: Site): Promise<void> {
   db.prepare(
     "UPDATE sites SET up_state = ?, up_fails = ?, up_checked_at = ?, up_detail = ?, up_changed_at = ? WHERE id = ?"
   ).run(n.state, n.fails, now, detail, changedAt, site.id);
-  if (n.alert) await alert(site, n.alert, detail, n.alert === "up" ? site.up_changed_at : null);
+  return n.alert ? { site, kind: n.alert, detail, since: n.alert === "up" ? site.up_changed_at : changedAt } : null;
 }
 
 /** How long check history is kept (and the longest window the Uptime tab shows). */
 export const HISTORY_DAYS = 90;
 
 /**
- * ponytail: all monitored sites checked in parallel each tick. Fine for tens
- * of sites; batch with a concurrency limit if this ever runs for hundreds.
+ * ponytail: all given sites checked in parallel. Fine for tens of sites;
+ * batch with a concurrency limit if this ever runs for hundreds.
  */
+async function round(sites: Site[]): Promise<Change[]> {
+  const found = await Promise.all(
+    sites.map((s) =>
+      checkSite(s).catch((e) => {
+        console.error(`Uptime check failed for ${s.host}`, e);
+        return null;
+      })
+    )
+  );
+  return found.filter((c) => c !== null);
+}
+
+/** Checks the sites and sends each owner at most one e-mail about all of them. */
+export async function checkSites(sites: Site[]): Promise<void> {
+  const changes = await round(sites);
+  if (changes.length) {
+    // A hosting outage (or its end) can start in the middle of a round, so some
+    // sites are one check behind the rest. Settle them now, for one e-mail
+    // instead of a second one five minutes later.
+    const done = new Set(changes.map((c) => c.site.id));
+    const wentDown = changes.some((c) => c.kind === "down");
+    const cameUp = changes.some((c) => c.kind === "up");
+    const get = getDb().prepare("SELECT * FROM sites WHERE id = ? AND uptime_on = 1");
+    const lagging = sites
+      .filter((s) => !done.has(s.id))
+      .map((s) => get.get(s.id) as Site | undefined)
+      .filter((s): s is Site => !!s && (s.up_state === "down" ? cameUp : wentDown && s.up_fails > 0));
+    changes.push(...(await round(lagging)));
+    await notify(changes);
+  }
+}
+
 export async function checkAll(): Promise<void> {
   const db = getDb();
   db.prepare("DELETE FROM uptime_checks WHERE at < ?").run(Date.now() - HISTORY_DAYS * 86_400_000);
   const sites = db.prepare("SELECT * FROM sites WHERE uptime_on = 1").all() as Site[];
-  await Promise.all(
-    sites.map((s) => checkSite(s).catch((e) => console.error(`Uptime check failed for ${s.host}`, e)))
-  );
+  await checkSites(sites);
 }
 
 export function setUptime(userId: number, siteId: string, on: boolean): void {

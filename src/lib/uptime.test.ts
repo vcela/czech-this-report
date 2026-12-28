@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextState, share, summarizeDays } from "./uptime";
+import { buildAlertMail, nextState, share, summarizeDays } from "./uptime";
 
 test("one failed check is a blip, two in a row is an outage", () => {
   let s = nextState("up", 0, false);
@@ -37,4 +37,16 @@ test("day summary: share of ok checks, avg of ok response times, gaps stay null"
   assert.equal(days[1].checks, 0);
   assert.equal(share(rows, now - 3 * h), 2 / 3);
   assert.equal(share([], 0), null);
+});
+
+test("one e-mail lists everything that changed and what is still down", () => {
+  const now = 10 * 3_600_000;
+  const site = (host: string) => ({ id: host, host, detail: "HTTP 503", since: now - 30 * 60_000 });
+  const down = buildAlertMail([site("a.cz"), site("b.cz")], [], [], now);
+  assert.match(down.subject, /Nedostupné weby: 2 .* 2 sites down/);
+  assert.match(down.text, /Nově nedostupné:\n- a\.cz \(HTTP 503\)\n- b\.cz/);
+  assert.doesNotMatch(down.text, /Stále nedostupné|Zase běží/);
+  const up = buildAlertMail([], [site("a.cz")], [site("b.cz")], now);
+  assert.match(up.subject, /a\.cz zase běží, stále nedostupné: 1/);
+  assert.match(up.text, /Zase běží:\n- a\.cz \(výpadek trval asi 30 min\)\n\nStále nedostupné:\n- b\.cz \(HTTP 503, už 30 min\)/);
 });
