@@ -1,48 +1,60 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuditError } from "@/lib/audit/run";
-import { auditSlotFree, runAuditIsolated } from "@/lib/audit/isolate";
-import { saveReport } from "@/lib/db";
+import { auditSlotFree } from "@/lib/audit/isolate";
+import { assertPublicHost, normalizeUrl } from "@/lib/audit/fetcher";
+import { startAudit } from "@/lib/startAudit";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 export const maxDuration = 120;
 
+/**
+ * Answers with one JSON object per line while the audit runs:
+ * {"step":"files"} … then {"id":"…"} or {"error":"…"}.
+ * Mistakes known in advance still come back as a plain 400/429.
+ */
 export async function POST(req: NextRequest) {
-  if (rateLimited("audit", clientIp(req.headers), 10)) {
-    return NextResponse.json({ error: "rate-limit" }, { status: 429 });
-  }
-
+  const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+  if (rateLimited("audit", clientIp(req.headers), 10)) return fail("rate-limit", 429);
   // concurrency cap lives in isolate.ts (shared with scheduled site audits)
-  if (!auditSlotFree()) {
-    // the client already renders `rate-limit` as "try again in a moment"
-    return NextResponse.json({ error: "rate-limit" }, { status: 429 });
-  }
+  if (!auditSlotFree()) return fail("busy", 429);
 
-  let body: { url?: string; prevId?: string };
+  let url: string;
+  let prevId: string | undefined;
   try {
-    body = await req.json();
+    const body = (await req.json()) as { url?: unknown; prevId?: unknown };
+    if (typeof body.url !== "string" || body.url.length > 2000) throw new Error();
+    url = normalizeUrl(body.url);
+    assertPublicHost(url);
+    if (typeof body.prevId === "string") prevId = body.prevId.slice(0, 20);
   } catch {
-    return NextResponse.json({ error: "invalid-url" }, { status: 400 });
-  }
-  if (!body.url || typeof body.url !== "string" || body.url.length > 2000) {
-    return NextResponse.json({ error: "invalid-url" }, { status: 400 });
+    return fail("invalid-url", 400);
   }
 
-  try {
-    const report = await runAuditIsolated(
-      body.url,
-      typeof body.prevId === "string" ? body.prevId.slice(0, 20) : undefined
-    );
-    saveReport(report);
-    return NextResponse.json({ id: report.id });
-  } catch (e) {
-    if (e instanceof AuditError) {
-      return NextResponse.json({ error: e.code, message: e.message }, { status: 422 });
-    }
-    const msg = e instanceof Error ? e.message : "unknown";
-    if (/Unsupported protocol|Invalid hostname|Invalid URL|Private or local/.test(msg)) {
-      return NextResponse.json({ error: "invalid-url" }, { status: 400 });
-    }
-    // fetch failures (DNS, timeout, refused)
-    return NextResponse.json({ error: "unreachable" }, { status: 422 });
-  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const line = (o: object) => {
+        try {
+          controller.enqueue(encoder.encode(JSON.stringify(o) + "\n"));
+        } catch {
+          /* the visitor left; the audit still finishes and is stored */
+        }
+      };
+      try {
+        const { report } = await startAudit(url, { prevId, source: "public", onStep: (step) => line({ step }) });
+        line({ id: report.id });
+      } catch (e) {
+        // anything that isn't ours is a network failure (DNS, timeout, refused)
+        line({ error: e instanceof AuditError ? e.code : "unreachable" });
+      }
+      try {
+        controller.close();
+      } catch {
+        /* already closed */
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" },
+  });
 }

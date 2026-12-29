@@ -6,12 +6,10 @@ import { getDict } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
 import { listGroups, listSites } from "@/lib/sites";
 import { portfolio, type PortfolioRow } from "@/lib/portfolio";
-import { addSiteAction, logout } from "../account-actions";
+import { addSiteAction } from "../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
 import { fill } from "@/components/account/Ui";
-import { CreditPill } from "@/components/account/CreditPill";
-import { aiConfigured } from "@/lib/ai";
-import { bandOf } from "@/components/report/ScoreGauge";
+import { BAND_TEXT, bandOf } from "@/components/report/Dial";
 import { SiteGroups } from "@/components/account/SiteGroups";
 import { uptimeShares } from "@/lib/uptime";
 import { uptimeColor } from "@/components/account/Ui";
@@ -89,7 +87,7 @@ function RankMove({ row, t }: { row: PortfolioRow; t: Dict["account"]["portfolio
 }
 
 function Change({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-muted">—</span>;
+  if (value === null) return <span className="text-muted">–</span>;
   const cls = value > 0 ? "text-score-green" : value < 0 ? "text-score-red" : "text-muted";
   return <span className={cls}>{value > 0 ? `+${value}` : value} %</span>;
 }
@@ -111,7 +109,6 @@ export default async function DashboardPage(props: Props) {
   const upPct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const num = new Intl.NumberFormat(locale);
   const pct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
-  const maxVisitors = Math.max(1, ...rows.map((r) => r.visitors));
   const href = (r: PortfolioRow, tab = "") => `/${locale}/dashboard/${r.site.id}${tab}`;
   const recText = (r: PortfolioRow["recs"][number]) =>
     fill(t.recs[r.key], Object.fromEntries(Object.entries(r.params).map(([k, v]) => [k, typeof v === "number" ? num.format(v) : v])));
@@ -163,7 +160,7 @@ export default async function DashboardPage(props: Props) {
           placeholder={t.addSitePlaceholder}
           aria-describedby={error ? "add-error" : undefined}
           aria-invalid={error ? true : undefined}
-          className="flex-1 rounded-lg border border-border bg-surface px-4 py-3 text-foreground placeholder:text-muted/60 focus:border-accent"
+          className="field"
         />
         <SubmitButton>{t.addSiteSubmit}</SubmitButton>
       </div>
@@ -175,43 +172,36 @@ export default async function DashboardPage(props: Props) {
     </form>
   );
 
-  const cell = "lg:sr-only text-xs text-muted block";
-  // ponytail: flexible tracks so the row fits next to the drag handle + group select; header and rows share it.
-  const cols = "lg:grid-cols-[3rem_minmax(9rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_3.5rem_3.5rem_4rem_2.5rem_minmax(6.5rem,1fr)]";
+  const cell = "text-sm text-muted lg:sr-only block";
+  // The list shows what matters for every site; the metric you sort by gets a column of its own.
+  const extra: Partial<Record<string, (r: PortfolioRow) => string>> = {
+    ctr: (r) => (r.gsc ? pct.format(r.gsc.ctr) : "–"),
+    potential: (r) => (r.gsc ? num.format(r.gsc.potential) : "–"),
+    ai: (r) => num.format(r.aiVisits),
+  };
+  const showExtra = extra[sort];
+  const cols = showExtra
+    ? "lg:grid-cols-[minmax(10rem,2.4fr)_8rem_minmax(6rem,1fr)_6rem_4rem_minmax(7rem,1fr)]"
+    : "lg:grid-cols-[minmax(10rem,2.8fr)_8rem_minmax(6rem,1fr)_4rem_minmax(7rem,1fr)]";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
-        <h1 className="text-3xl font-bold">{t.dashboardTitle}</h1>
-        <div className="flex flex-wrap items-center gap-4">
-          {aiConfigured() && <CreditPill userId={user.id} locale={locale} />}
-        <form action={logout} className="flex items-center gap-3 text-sm text-muted">
-          <input type="hidden" name="locale" value={locale} />
-          <span>{user.email}</span>
-          <button type="submit" className="underline hover:text-foreground">
-            {t.logout}
-          </button>
-        </form>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-3xl font-bold tracking-tight">{t.dashboardTitle}</h1>
 
       {rows.length === 0 ? (
         <>
-          <p className="text-muted mb-8">{t.dashboardIntro}</p>
-          {addForm}
-          <p className="text-muted mt-8">{t.noSites}</p>
+          <p className="mb-8 mt-2 max-w-2xl text-muted">{t.dashboardIntro}</p>
+          <div className="sheet p-6 sm:p-8">{addForm}</div>
         </>
       ) : (
         <>
-          <p className="text-muted mb-8">{p.intro}</p>
-
           {down.length > 0 && (
-            <section role="alert" aria-labelledby="down-h" className="rounded-xl border-2 border-score-red bg-surface p-4 mb-8">
-              <h2 id="down-h" className="font-semibold text-score-red mb-2">● {t.uptime.overviewTitle}</h2>
-              <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <section role="alert" aria-labelledby="down-h" className="mt-6 rounded-xl border-2 border-score-red bg-surface p-5">
+              <h2 id="down-h" className="font-bold text-score-red">{t.uptime.overviewTitle}</h2>
+              <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
                 {down.map((r) => (
                   <li key={r.site.id}>
-                    <Link href={href(r, "/uptime")} className="font-semibold underline break-all">{r.site.host}</Link>
+                    <Link href={href(r, "/uptime")} className="wrap-anywhere font-semibold underline underline-offset-4">{r.site.host}</Link>
                     {r.site.up_changed_at && (
                       <span className="text-muted">
                         {" "}
@@ -224,66 +214,71 @@ export default async function DashboardPage(props: Props) {
             </section>
           )}
 
-          {/* ---------- Totals ---------- */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-10">
-            <div className="rounded-xl bg-surface border border-border p-4">
-              <p className="text-sm text-muted">{p.totalVisitors}</p>
-              <p className="text-3xl font-bold mt-1">{num.format(total)}</p>
-              <p className="text-xs mt-1">
-                <Change value={totalChange} /> <span className="text-muted">{p.vsPrevious}</span>
-              </p>
-            </div>
-            <div className="rounded-xl bg-surface border border-border p-4">
-              <p className="text-sm text-muted">{p.totalConversions}</p>
-              <p className="text-3xl font-bold mt-1">{num.format(rows.reduce((a, r) => a + r.conversions, 0))}</p>
-            </div>
-            <div className="rounded-xl bg-surface border border-border p-4">
-              <p className="text-sm text-muted">{p.totalClicks}</p>
-              <p className="text-3xl font-bold mt-1">{withGsc.length ? num.format(withGsc.reduce((a, r) => a + r.gsc!.clicks, 0)) : "—"}</p>
-              <p className="text-xs text-muted mt-1">{p.totalClicksHelp}</p>
-            </div>
-            <div className="rounded-xl bg-surface border border-border p-4">
-              <p className="text-sm text-muted">{p.needAttention}</p>
-              <p className={`text-3xl font-bold mt-1 ${needFix ? "text-score-red" : "text-score-green"}`}>
-                {needFix} <span className="text-base font-normal text-muted">/ {rows.length}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* ---------- Hall of fame ---------- */}
-          {records.length > 0 && (
-            <section aria-labelledby="rec-h" className="mb-10">
-              <h2 id="rec-h" className="text-xl font-semibold mb-4">{p.recordsTitle}</h2>
-              <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                {records.map(({ key, row, value }) => (
-                  <li key={key}>
-                    <Link
-                      href={key === "potential" ? href(row!, "/ai#topics") : `?sort=${key}#ranking`}
-                      className="block h-full rounded-xl bg-surface border border-border p-4 hover:border-accent transition-colors"
-                    >
-                      <p className="text-xs text-muted">{p.records[key]}</p>
-                      <p className="text-2xl font-bold mt-1">{value(row!)}</p>
-                      <p className="text-sm font-medium break-all mt-1">{row!.site.host}</p>
+          {/* ---------- Where to spend time ---------- */}
+          <section aria-labelledby="att-h" className="mt-8">
+            <h2 id="att-h" className="mb-4 text-xl font-bold">{p.attentionTitle}</h2>
+            {attention.length === 0 ? (
+              <p className="sheet p-6 text-lg">{p.attentionEmpty}</p>
+            ) : (
+              <ol className="sheet divide-y divide-border">
+                {attention.map((r, i) => (
+                  <li key={r.site.id}>
+                    <Link href={href(r)} className="grid items-start gap-x-6 gap-y-1 px-5 py-5 hover:bg-surface-2 sm:grid-cols-[2rem_13rem_1fr] sm:px-7">
+                      <span className="hidden text-2xl font-bold leading-7 text-accent sm:block" aria-hidden="true">{i + 1}</span>
+                      <span>
+                        <span className="block wrap-anywhere text-lg font-bold leading-7">{r.site.host}</span>
+                        <span className="flex flex-wrap gap-x-3 text-sm font-semibold">
+                          {counts(r).map((c) => (
+                            <span key={c.text} className={c.cls}>{c.text}</span>
+                          ))}
+                        </span>
+                      </span>
+                      <span className="max-w-2xl leading-relaxed">{recText(r.recs[0])}</span>
                     </Link>
                   </li>
                 ))}
-              </ul>
-            </section>
-          )}
+              </ol>
+            )}
+          </section>
 
-          {/* ---------- Ranking ---------- */}
-          <section id="ranking" aria-labelledby="rank-h" className="mb-10 scroll-mt-20">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 id="rank-h" className="text-xl font-semibold">{p.sortLabel}</h2>
-              <nav aria-label={p.sortLabel} className="flex flex-wrap gap-1">
+          {/* ---------- Totals ---------- */}
+          <dl className="sheet mt-6 grid gap-x-8 gap-y-6 p-6 sm:grid-cols-2 sm:p-7 lg:grid-cols-4">
+            <div>
+              <dt className="text-sm text-muted">{p.totalVisitors}</dt>
+              <dd className="mt-1 text-3xl font-bold">{num.format(total)}</dd>
+              <dd className="mt-1 text-sm">
+                <Change value={totalChange} /> <span className="text-muted">{p.vsPrevious}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">{p.totalConversions}</dt>
+              <dd className="mt-1 text-3xl font-bold">{num.format(rows.reduce((a, r) => a + r.conversions, 0))}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">{p.totalClicks}</dt>
+              <dd className="mt-1 text-3xl font-bold">{withGsc.length ? num.format(withGsc.reduce((a, r) => a + r.gsc!.clicks, 0)) : "–"}</dd>
+              <dd className="mt-1 text-sm text-muted">{p.totalClicksHelp}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">{p.needAttention}</dt>
+              <dd className={`mt-1 text-3xl font-bold ${needFix ? "text-score-red" : "text-score-green"}`}>
+                {needFix} <span className="text-base font-normal text-muted">/ {rows.length}</span>
+              </dd>
+            </div>
+          </dl>
+
+          {/* ---------- All sites ---------- */}
+          <section id="ranking" aria-labelledby="rank-h" className="mt-12">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="rank-h" className="text-xl font-bold">{t.back}</h2>
+              <nav aria-label={p.sortLabel} className="flex flex-wrap gap-1 rounded-xl bg-surface-2 p-1 shadow-[inset_0_0_0_1px_var(--border)]">
                 {Object.keys(SORTS).map((k) => (
                   <Link
                     key={k}
                     href={`?sort=${k}#ranking`}
+                    scroll={false}
                     aria-current={k === sort ? "page" : undefined}
-                    className={`rounded-md px-3 py-1.5 text-sm border transition-colors ${
-                      k === sort ? "border-accent text-accent font-semibold" : "border-border text-muted hover:text-foreground"
-                    }`}
+                    className="flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-muted hover:text-foreground aria-[current]:bg-surface aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:shadow-sm"
                   >
                     {p.sorts[k]}
                   </Link>
@@ -291,17 +286,11 @@ export default async function DashboardPage(props: Props) {
               </nav>
             </div>
 
-            <div
-              aria-hidden="true"
-              className={`hidden lg:grid ml-5 ${groups.length ? "mr-[7.5rem]" : ""} ${cols} gap-x-3 px-4 pb-2 text-xs text-muted`}
-            >
-              <span>#</span>
+            <div aria-hidden="true" className={`ml-5 hidden lg:grid ${groups.length ? "mr-[7.5rem]" : ""} ${cols} gap-x-5 px-4 pb-2 text-sm text-muted`}>
               <span>{p.site}</span>
               <span>{p.trend}</span>
               <span>{p.visitors}</span>
-              <span>{p.change}</span>
-              <span>{p.ctr}</span>
-              <span>{p.potential}</span>
+              {showExtra && <span>{p.sorts[sort]}</span>}
               <span>{p.score}</span>
               <span>{p.todo}</span>
             </div>
@@ -309,129 +298,92 @@ export default async function DashboardPage(props: Props) {
               locale={locale}
               groups={groups}
               labels={p.groups}
-              items={sorted.map((r, i) => {
-                const top = r.recs[0];
-                return {
-                  id: r.site.id,
-                  host: r.site.host,
-                  groupId: r.site.group_id,
-                  node: (
-                    <Link
-                      draggable={false}
-                      href={href(r)}
-                      className={`grid grid-cols-[3rem_1fr_1fr] ${cols} gap-x-3 gap-y-2 items-center rounded-xl border border-border bg-surface px-4 py-3 hover:border-accent transition-colors`}
-                    >
-                      <span className="flex flex-col items-start self-start row-span-5 lg:row-span-1 lg:self-center">
-                        <span className="text-xl font-bold">{i + 1}.</span>
-                        {sort === "visitors" && <RankMove row={r} t={p} />}
-                      </span>
-                      <span className="min-w-0 col-span-2 lg:col-span-1">
-                        <span className="font-semibold break-all">{r.site.host}</span>
-                        {r.site.uptime_on && r.site.up_state === "down" ? (
-                          <span className="ml-2 text-xs font-semibold text-score-red whitespace-nowrap">● {t.uptime.down}</span>
-                        ) : null}
-                        {upShare.has(r.site.id) && (
-                          <span className="block text-xs" style={{ color: uptimeColor(upShare.get(r.site.id)!) }}>
-                            {fill(t.uptime.share30, { pct: upPct.format(upShare.get(r.site.id)!) })}
-                          </span>
-                        )}
-                        {top && <span className="block text-xs text-muted truncate">{recText(top)}</span>}
-                      </span>
-                      <span>
-                        <span className={cell}>{p.trend}</span>
-                        {r.visitors ? (
-                          <Sparkline row={r} locale={locale} label={fill(p.sparkline, { min: Math.min(...r.daily), max: Math.max(...r.daily) })} />
-                        ) : (
-                          <span className="text-xs text-muted">{p.noData}</span>
-                        )}
-                      </span>
-                      <span>
-                        <span className={cell}>{p.visitors}</span>
-                        <span className="font-semibold">{num.format(r.visitors)}</span>
-                        <span className="block h-1.5 mt-1 rounded-full bg-surface-2" aria-hidden="true">
-                          <span className="block h-full rounded-full bg-accent" style={{ width: `${(r.visitors / maxVisitors) * 100}%` }} />
+              items={sorted.map((r) => ({
+                id: r.site.id,
+                host: r.site.host,
+                groupId: r.site.group_id,
+                node: (
+                  <Link
+                    draggable={false}
+                    href={href(r)}
+                    className={`grid grid-cols-2 ${cols} items-center gap-x-5 gap-y-3 rounded-lg bg-surface px-4 py-3 shadow-[0_0_0_1px_var(--border)] hover:bg-surface-2`}
+                  >
+                    <span className="col-span-2 min-w-0 lg:col-span-1">
+                      <span className="wrap-anywhere font-bold">{r.site.host}</span>
+                      {sort === "visitors" && <span className="ml-2"><RankMove row={r} t={p} /></span>}
+                      {r.site.uptime_on && r.site.up_state === "down" ? (
+                        <span className="block text-sm font-semibold text-score-red">{t.uptime.down}</span>
+                      ) : upShare.has(r.site.id) ? (
+                        <span className="block text-sm" style={{ color: uptimeColor(upShare.get(r.site.id)!) }}>
+                          {fill(t.uptime.share30, { pct: upPct.format(upShare.get(r.site.id)!) })}
                         </span>
-                      </span>
+                      ) : null}
+                    </span>
+                    <span>
+                      <span className={cell}>{p.trend}</span>
+                      {r.visitors ? (
+                        <Sparkline row={r} locale={locale} label={fill(p.sparkline, { min: Math.min(...r.daily), max: Math.max(...r.daily) })} />
+                      ) : (
+                        <span className="text-sm text-muted">{p.noData}</span>
+                      )}
+                    </span>
+                    <span>
+                      <span className={cell}>{p.visitors}</span>
+                      <span className="font-bold">{num.format(r.visitors)}</span>{" "}
+                      <span className="text-sm"><Change value={r.change} /></span>
+                    </span>
+                    {showExtra && (
                       <span>
-                        <span className={cell}>{p.change}</span>
-                        <Change value={r.change} />
+                        <span className={cell}>{p.sorts[sort]}</span>
+                        <span className="font-bold">{showExtra(r)}</span>
                       </span>
-                      <span>
-                        <span className={cell}>{p.ctr}</span>
-                        {r.gsc ? pct.format(r.gsc.ctr) : <span className="text-muted">—</span>}
-                      </span>
-                      <span>
-                        <span className={cell}>{p.potential}</span>
-                        {r.gsc ? num.format(r.gsc.potential) : <span className="text-muted">—</span>}
-                      </span>
-                      <span>
-                        <span className={cell}>{p.score}</span>
-                        {r.score !== null ? (
-                          <span className="font-semibold" style={{ color: `var(--${bandOf(r.score)})` }}>{r.score}</span>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </span>
-                      <span className="text-xs font-semibold">
-                        <span className={cell}>{p.todo}</span>
-                        {counts(r).map((c) => (
-                          <span key={c.text} className={`block ${c.cls}`}>{c.text}</span>
-                        ))}
-                      </span>
-                    </Link>
-                  ),
-                };
-              })}
+                    )}
+                    <span>
+                      <span className={cell}>{p.score}</span>
+                      {r.score !== null ? <span className={`text-lg font-bold ${BAND_TEXT[bandOf(r.score)]}`}>{r.score}</span> : <span className="text-muted">–</span>}
+                    </span>
+                    <span className="text-sm font-semibold">
+                      <span className={`${cell} font-normal`}>{p.todo}</span>
+                      {counts(r).map((c) => (
+                        <span key={c.text} className={`block ${c.cls}`}>{c.text}</span>
+                      ))}
+                    </span>
+                  </Link>
+                ),
+              }))}
             />
           </section>
 
-          <details className="mb-10 text-sm">
-            <summary className="cursor-pointer text-muted">{p.legendTitle}</summary>
-            <ul className="mt-3 space-y-2 text-muted max-w-3xl list-disc pl-5">
+          <details className="slide sheet mt-6 px-6 py-3" open={error === "url"}>
+            <summary className="cursor-pointer py-2 font-semibold">{p.addAnother}</summary>
+            <div className="pb-4 pt-3">{addForm}</div>
+          </details>
+
+          {records.length > 0 && (
+            <section aria-labelledby="rec-h" className="mt-12">
+              <h2 id="rec-h" className="mb-4 text-xl font-bold">{p.recordsTitle}</h2>
+              <dl className="grid gap-x-10 border-t border-border sm:grid-cols-2">
+                {records.map(({ key, row, value }) => (
+                  <div key={key} className="flex items-baseline gap-4 border-b border-border py-3">
+                    <dt className="flex-1 text-muted">{p.records[key]}</dt>
+                    <dd className="text-right">
+                      <Link href={href(row!)} className="wrap-anywhere font-semibold underline-offset-4 hover:underline">{row!.site.host}</Link>
+                    </dd>
+                    <dd className="w-20 text-right font-bold">{value(row!)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          <details className="slide mt-10">
+            <summary className="cursor-pointer py-2 font-semibold text-muted">{p.legendTitle}</summary>
+            <ul className="mt-2 max-w-3xl list-disc space-y-2 pl-5 text-muted">
               {p.legend.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
           </details>
-
-          <details className="rounded-xl border border-border bg-surface p-5" open={error === "url"}>
-            <summary className="cursor-pointer font-semibold">{p.addAnother}</summary>
-            <div className="mt-4">{addForm}</div>
-          </details>
-
-          {/* ---------- Where to spend time ---------- */}
-          <section aria-labelledby="att-h" className="mt-10">
-            <h2 id="att-h" className="text-xl font-semibold mb-4">{p.attentionTitle}</h2>
-            {attention.length === 0 ? (
-              <p className="text-muted">{p.attentionEmpty}</p>
-            ) : (
-              <ol className="grid md:grid-cols-3 gap-4">
-                {attention.map((r, i) => (
-                  <li key={r.site.id}>
-                    <Link
-                      href={href(r)}
-                      className="block h-full rounded-xl border border-border bg-surface p-5 hover:border-accent transition-colors"
-                    >
-                      <p className="flex items-baseline gap-3">
-                        <span className="text-3xl font-bold text-accent" aria-hidden="true">{i + 1}</span>
-                        <span className="font-semibold text-lg break-all">{r.site.host}</span>
-                      </p>
-                      <p className="flex flex-wrap gap-x-3 text-xs font-semibold mt-2">
-                        {counts(r).map((c) => (
-                          <span key={c.text} className={c.cls}>{c.text}</span>
-                        ))}
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {r.recs.slice(0, 2).map((x) => (
-                          <li key={x.key} className="text-muted leading-relaxed">{recText(x)}</li>
-                        ))}
-                      </ul>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
         </>
       )}
     </div>

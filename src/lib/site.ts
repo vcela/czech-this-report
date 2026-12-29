@@ -23,4 +23,6 @@ export const RETENTION = {
   leadDays: 365 * 3,
   /** Visitor statistics of registered sites — 25 months, so a year can be compared with the last. */
   analyticsDays: 760,
+  waitlistDays: 365,
+  clientReportDays: 365 * 2,
 };

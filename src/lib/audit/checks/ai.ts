@@ -1,61 +1,34 @@
-import type { SiteSnapshot } from "../fetcher";
 import type { Finding, PassedCheck } from "../types";
 import { ev, evRaw, finding, passed } from "../build";
+import { visibleText, type SiteSnapshot } from "../fetcher";
+import { robotsAllows } from "../robots";
 
 export interface AiResult {
   findings: Finding[];
   passed: PassedCheck[];
 }
 
-const AI_BOTS = [
-  { agent: "GPTBot", label: "ChatGPT (OpenAI)" },
-  { agent: "ClaudeBot", label: "Claude (Anthropic)" },
+/** Bots that decide whether a page can be found, read and cited in an AI answer. */
+const ANSWER_BOTS = [
+  { agent: "OAI-SearchBot", label: "ChatGPT search" },
+  { agent: "ChatGPT-User", label: "ChatGPT" },
+  { agent: "Claude-SearchBot", label: "Claude search" },
+  { agent: "Claude-User", label: "Claude" },
   { agent: "PerplexityBot", label: "Perplexity" },
-  { agent: "Google-Extended", label: "Google Gemini / AI training" },
-  { agent: "CCBot", label: "Common Crawl (used to train many models)" },
+  { agent: "Perplexity-User", label: "Perplexity" },
+  { agent: "Bingbot", label: "Copilot, Bing" },
+  { agent: "Googlebot", label: "Google, AI Overviews" },
 ];
 
-/**
- * Parse robots.txt: is `path /` disallowed for a given user-agent?
- * Uses most-specific-group-wins like real crawlers do (simplified).
- */
-function isBotBlocked(robots: string, agent: string): boolean {
-  const lines = robots.split(/\r?\n/).map((l) => l.replace(/#.*$/, "").trim());
-  type Group = { agents: string[]; rules: { allow: boolean; path: string }[] };
-  const groups: Group[] = [];
-  let current: Group | null = null;
-  let lastWasAgent = false;
-  for (const line of lines) {
-    const ua = line.match(/^user-agent:\s*(.+)$/i);
-    if (ua) {
-      if (!lastWasAgent || !current) {
-        current = { agents: [], rules: [] };
-        groups.push(current);
-      }
-      current.agents.push(ua[1].trim().toLowerCase());
-      lastWasAgent = true;
-      continue;
-    }
-    lastWasAgent = false;
-    const rule = line.match(/^(allow|disallow):\s*(.*)$/i);
-    if (rule && current) {
-      current.rules.push({ allow: rule[1].toLowerCase() === "allow", path: rule[2].trim() });
-    }
-  }
-  const lc = agent.toLowerCase();
-  // Prefer the group that names this bot; fall back to *
-  const specific = groups.find((g) => g.agents.some((a) => a === lc));
-  const star = groups.find((g) => g.agents.includes("*"));
-  const group = specific ?? star;
-  if (!group) return false;
-  // Root access: blocked if a rule `Disallow: /` applies and no `Allow: /`
-  let blocked = false;
-  for (const r of group.rules) {
-    if (r.path === "/" || r.path === "/*") blocked = !r.allow ? true : blocked;
-    if (r.allow && (r.path === "/" || r.path === "")) return false;
-  }
-  return blocked;
-}
+/** Bots that only collect training data. Blocking them does not remove a site from AI answers. */
+const TRAINING_BOTS = [
+  { agent: "GPTBot", label: "OpenAI" },
+  { agent: "ClaudeBot", label: "Anthropic" },
+  { agent: "Google-Extended", label: "Google Gemini" },
+  { agent: "Applebot-Extended", label: "Apple" },
+  { agent: "Meta-ExternalAgent", label: "Meta" },
+  { agent: "CCBot", label: "Common Crawl" },
+];
 
 interface JsonLdInfo {
   blocks: number;
@@ -64,38 +37,43 @@ interface JsonLdInfo {
   hasSameAs: boolean;
 }
 
-function parseJsonLd(site: SiteSnapshot): JsonLdInfo {
+/** JSON-LD (nested at any depth: publisher, author, @graph…) plus microdata types. */
+function parseStructuredData(site: SiteSnapshot): JsonLdInfo {
   const { $ } = site;
   const info: JsonLdInfo = { blocks: 0, invalid: [], types: new Set(), hasSameAs: false };
+  const visit = (root: unknown) => {
+    const stack = [root];
+    while (stack.length) {
+      const x = stack.pop();
+      if (!x || typeof x !== "object") continue;
+      if (!Array.isArray(x)) {
+        const o = x as Record<string, unknown>;
+        for (const t of [o["@type"]].flat()) if (typeof t === "string") info.types.add(t.replace(/^https?:\/\/schema\.org\//, ""));
+        if (Array.isArray(o.sameAs) ? o.sameAs.length : o.sameAs) info.hasSameAs = true;
+      }
+      stack.push(...Object.values(x));
+    }
+  };
   $('script[type="application/ld+json"]').each((i, el) => {
     info.blocks++;
-    const raw = $(el).text();
     try {
-      const data = JSON.parse(raw);
-      const items = Array.isArray(data) ? data : data["@graph"] && Array.isArray(data["@graph"]) ? data["@graph"] : [data];
-      for (const item of items) {
-        if (item && typeof item === "object") {
-          const t = item["@type"];
-          const types = Array.isArray(t) ? t : t ? [t] : [];
-          types.forEach((x: unknown) => typeof x === "string" && info.types.add(x));
-          if (item.sameAs && (Array.isArray(item.sameAs) ? item.sameAs.length > 0 : true)) {
-            info.hasSameAs = true;
-          }
-        }
-      }
+      visit(JSON.parse($(el).text()));
     } catch (e) {
       info.invalid.push(`Block #${i + 1}: ${(e as Error).message.slice(0, 100)}`);
     }
   });
+  $("[itemtype]").each((_, el) => {
+    const m = ($(el).attr("itemtype") ?? "").match(/schema\.org\/(\w+)/);
+    if (m) {
+      info.blocks++;
+      info.types.add(m[1]);
+    }
+  });
+  if ($('[itemprop="sameAs"]').length) info.hasSameAs = true;
   return info;
 }
 
-function visibleText(site: SiteSnapshot): string {
-  const $ = site.$;
-  const clone = $("body").clone();
-  clone.find("script,style,noscript,svg,template").remove();
-  return clone.text().replace(/\s+/g, " ").trim();
-}
+const ORG_TYPE = /Organization|Corporation|Business|Store|Restaurant|Hotel|Service$|Agency|Dentist|Physician|Clinic|Salon|School|University|Person$/;
 
 export function runAiChecks(site: SiteSnapshot): AiResult {
   const f: Finding[] = [];
@@ -103,40 +81,47 @@ export function runAiChecks(site: SiteSnapshot): AiResult {
   const { $ } = site;
 
   /* ---- AI crawler access ---- */
-  if (site.robotsTxt) {
-    const blocked = AI_BOTS.filter((b) => isBotBlocked(site.robotsTxt!, b.agent));
-    const allowed = AI_BOTS.filter((b) => !isBotBlocked(site.robotsTxt!, b.agent));
-    if (blocked.length > 0) {
-      f.push(
-        finding("ai-crawlers-blocked", [
-          ev(
-            `Blocked (${blocked.length}): ${blocked.map((b) => `${b.agent} — ${b.label}`).join("; ")}`,
-            `Blokováno (${blocked.length}): ${blocked.map((b) => `${b.agent} — ${b.label}`).join("; ")}`
-          ),
-          ...(allowed.length
-            ? [ev(
-                `Allowed: ${allowed.map((b) => b.agent).join(", ")}`,
-                `Povoleno: ${allowed.map((b) => b.agent).join(", ")}`
-              )]
-            : []),
-        ])
-      );
-    } else {
-      p.push(passed("ai-crawlers-blocked"));
+  const path = new URL(site.page.finalUrl).pathname;
+  for (const [id, bots] of [["ai-crawlers-blocked", ANSWER_BOTS], ["ai-training-blocked", TRAINING_BOTS]] as const) {
+    const blocked = bots.filter((b) => !robotsAllows(site.robotsTxt, b.agent, path));
+    const allowed = bots.filter((b) => !blocked.includes(b));
+    if (!blocked.length) {
+      p.push(passed(id));
+      continue;
     }
+    const list = blocked.map((b) => `${b.agent} (${b.label})`).join(", ");
+    f.push(
+      finding(id, [
+        ev(`Blocked in robots.txt: ${list}`, `Zablokováno v robots.txt: ${list}`),
+        ...(allowed.length
+          ? [ev(`Allowed: ${allowed.map((b) => b.agent).join(", ")}`, `Povoleno: ${allowed.map((b) => b.agent).join(", ")}`)]
+          : []),
+      ])
+    );
+  }
+
+  /* ---- content that exists only after JavaScript runs ---- */
+  if (site.jsRendered) {
+    f.push(
+      finding("ai-js-rendered", [
+        ev(
+          `The HTML the server sends contains only ${visibleText($).split(" ").filter(Boolean).length} words of text. The rest is added by scripts.`,
+          `HTML, které pošle server, obsahuje jen ${visibleText($).split(" ").filter(Boolean).length} slov textu. Zbytek doplňují skripty.`
+        ),
+      ])
+    );
   } else {
-    // no robots.txt at all → nothing is blocked
-    p.push(passed("ai-crawlers-blocked"));
+    p.push(passed("ai-js-rendered"));
   }
 
   /* ---- structured data ---- */
-  const jsonLd = parseJsonLd(site);
+  const jsonLd = parseStructuredData(site);
   if (jsonLd.blocks === 0) {
     f.push(
       finding("ai-no-structured-data", [
         ev(
-          "No <script type=\"application/ld+json\"> blocks found on the page.",
-          "Na stránce nebyly nalezeny žádné bloky <script type=\"application/ld+json\">."
+          "No JSON-LD block and no schema.org microdata found on the page.",
+          "Na stránce není žádný blok JSON-LD ani mikrodata schema.org."
         ),
       ])
     );
@@ -157,14 +142,13 @@ export function runAiChecks(site: SiteSnapshot): AiResult {
       p.push(passed("ai-jsonld-invalid"));
     }
 
-    const orgTypes = ["Organization", "LocalBusiness", "Corporation", "OnlineStore", "Restaurant", "Store", "ProfessionalService", "MedicalBusiness", "LegalService", "Person"];
-    const hasOrg = [...jsonLd.types].some((t) => orgTypes.some((o) => t.includes(o)));
+    const hasOrg = [...jsonLd.types].some((t) => ORG_TYPE.test(t));
     if (!hasOrg) {
       f.push(
         finding("ai-org-schema-missing", [
           ev(
-            `Schema types found: ${[...jsonLd.types].slice(0, 8).join(", ") || "(none)"} — none identifies the organization.`,
-            `Nalezené typy schémat: ${[...jsonLd.types].slice(0, 8).join(", ") || "(žádné)"} — žádný neidentifikuje organizaci.`
+            `Schema types found: ${[...jsonLd.types].slice(0, 8).join(", ") || "(none)"} – none identifies the organization.`,
+            `Nalezené typy schémat: ${[...jsonLd.types].slice(0, 8).join(", ") || "(žádné)"} – žádný neidentifikuje organizaci.`
           ),
         ])
       );
@@ -184,6 +168,21 @@ export function runAiChecks(site: SiteSnapshot): AiResult {
       }
     }
   }
+
+  /* ---- llms.txt (experimental, informational) ---- */
+  if (site.llmsTxt === null) {
+    f.push(
+      finding("ai-llms-txt-info", [
+        ev("No file found at /llms.txt.", "Na adrese /llms.txt nebyl nalezen žádný soubor."),
+      ])
+    );
+  } else {
+    p.push(passed("ai-llms-txt-info"));
+  }
+
+  // The checks below read the text. In a client-rendered page it isn't there, so
+  // their answers would be wrong; the finding above already says so.
+  if (site.jsRendered) return { findings: f, passed: p };
 
   /* ---- FAQ / Q&A content ---- */
   const hasFaqSchema = [...jsonLd.types].some((t) => t === "FAQPage" || t === "QAPage" || t === "Question");
@@ -205,14 +204,14 @@ export function runAiChecks(site: SiteSnapshot): AiResult {
   }
 
   /* ---- content volume ---- */
-  const text = visibleText(site);
+  const text = visibleText($);
   const wordCount = text ? text.split(/\s+/).length : 0;
   if (wordCount < 150) {
     f.push(
       finding("ai-thin-content", [
         ev(
-          `The page contains roughly ${wordCount} words of visible text. (If the site renders content only via JavaScript, crawlers that don't run JS see even less — that itself is a visibility problem.)`,
-          `Stránka obsahuje zhruba ${wordCount} slov viditelného textu. (Pokud web vykresluje obsah jen JavaScriptem, roboti bez podpory JS vidí ještě méně — což je samo o sobě problém viditelnosti.)`
+          `The page contains roughly ${wordCount} words of visible text.`,
+          `Stránka obsahuje zhruba ${wordCount} slov viditelného textu.`
         ),
       ])
     );
@@ -270,17 +269,6 @@ export function runAiChecks(site: SiteSnapshot): AiResult {
     );
   } else {
     p.push(passed("ai-eeat-weak"));
-  }
-
-  /* ---- llms.txt (experimental, informational) ---- */
-  if (site.llmsTxt === null) {
-    f.push(
-      finding("ai-llms-txt-info", [
-        ev("No file found at /llms.txt.", "Na adrese /llms.txt nebyl nalezen žádný soubor."),
-      ])
-    );
-  } else {
-    p.push(passed("ai-llms-txt-info"));
   }
 
   return { findings: f, passed: p };

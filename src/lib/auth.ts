@@ -68,6 +68,15 @@ export const getUser = cache(async (): Promise<User | null> => {
   return row ?? null;
 });
 
+/**
+ * The person who runs the tool: the first account. Only they see enquiries, the
+ * waitlist and usage statistics.
+ * ponytail: no roles table; add one when a second person needs to see these.
+ */
+export function isOwner(user: User): boolean {
+  return (getDb().prepare("SELECT MIN(id) id FROM users").get() as { id: number }).id === user.id;
+}
+
 /** Every account page and action goes through this — the auth check lives next to the data. */
 export async function requireUser(locale: Locale): Promise<User> {
   const user = await getUser();

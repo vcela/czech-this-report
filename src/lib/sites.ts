@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
-import { getDb, getReport, saveReport } from "./db";
+import { getDb, getReport } from "./db";
 import { assertPublicHost, fetchSite, normalizeUrl } from "./audit/fetcher";
-import { runAuditIsolated } from "./audit/isolate";
+import { startAudit } from "./startAudit";
 import type { Report } from "./audit/types";
 import { parseSiteAddress, siteDomain } from "./siteAddress";
 
@@ -138,13 +138,14 @@ export function siteHistory(siteId: string, limit = 52): Report[] {
 }
 
 /** Audit a registered site; chains prevId so the report page shows the delta. */
-export async function auditSite(site: Site): Promise<Report> {
+export async function auditSite(site: Site, wait = false): Promise<Report> {
   const prev = siteHistory(site.id, 1)[0];
-  const report = await runAuditIsolated(site.url, prev?.id);
-  saveReport(report);
+  const { report, complete } = await startAudit(site.url, { prevId: prev?.id, ownerId: site.user_id, source: "account" });
   getDb()
     .prepare("INSERT INTO site_reports (site_id, report_id, created_at) VALUES (?, ?, ?)")
     .run(site.id, report.id, report.createdAt);
+  // The scheduler waits for PageSpeed as well, so audits don't pile up on the API.
+  if (wait) return complete;
   return report;
 }
 
@@ -235,8 +236,7 @@ export function removeCompetitor(siteId: string, domain: string) {
 }
 
 /** Audits a competitor with the same engine, so the comparison is like for like. */
-export async function auditCompetitor(siteId: string, domain: string): Promise<void> {
-  const report = await runAuditIsolated(`https://${domain}`);
-  saveReport(report);
+export async function auditCompetitor(userId: number, siteId: string, domain: string): Promise<void> {
+  const { report } = await startAudit(`https://${domain}`, { ownerId: userId, source: "account" });
   getDb().prepare("UPDATE competitors SET report_id = ? WHERE site_id = ? AND domain = ?").run(report.id, siteId, domain);
 }

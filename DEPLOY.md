@@ -12,6 +12,7 @@ npm start        # produkční běh
 npm run lint
 npm run test:cookies && npm run test:traffic && npm run test:address
 npm run test:uptime && npm run test:recommend && npm run test:ssrf
+npm run test:engine  # pravidla auditu
 ```
 
 ## Data
@@ -35,7 +36,10 @@ Popis je v `.env.example`: `NEXT_PUBLIC_SITE_URL`, `DATA_DIR`, `RESEND_API_KEY`,
 
 - `ADMIN_EMAIL` a `ADMIN_PASSWORD` po prvním přihlášení odstraň.
 - Po změně `GOOGLE_CLIENT_SECRET` se musí Google v účtu znovu připojit (šifruje se jím přístupový klíč).
-- `AUDIT_ALLOW_PRIVATE` je jen pro lokální test, v produkci ji nikdy nenastavuj.
+- `PSI_API_KEY` je v praxi nutný: bez něj bývá společná kvóta Googlu vyčerpaná a v reportu chybí
+  rychlost, kontrast i náhled z telefonu. Když klíč vyprší, v logu je `PageSpeed failed` s důvodem.
+- `OPENAI_MODEL` nech prázdný, výchozí model je v `src/lib/ai.ts`. Starý model tu způsobí chyby všech funkcí s AI.
+- `AUDIT_ALLOW_PRIVATE` a `PSI_ENDPOINT` jsou jen pro lokální test, v produkci je nikdy nenastavuj.
 
 ## Když se mění podmínky nebo zpracování údajů
 

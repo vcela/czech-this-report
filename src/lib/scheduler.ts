@@ -63,7 +63,7 @@ export function startScheduler(): void {
         // is picked up on the next tick.
         if (!auditSlotFree()) break;
         try {
-          await auditSite(site);
+          await auditSite(site, true);
         } catch (e) {
           console.error(`Scheduled audit failed for ${site.host}`, e);
         }

@@ -4,27 +4,16 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 
-export function LocaleSwitch({
-  current,
-  other,
-  label,
-  shortLabel,
-}: {
-  current: Locale;
-  other: Locale;
-  label: string;
-  shortLabel: string;
-}) {
+export function LocaleSwitch({ current, other, label }: { current: Locale; other: Locale; label: string }) {
   const pathname = usePathname() ?? `/${current}`;
-  const target = pathname.replace(new RegExp(`^/${current}(?=/|$)`), `/${other}`);
   return (
     <Link
-      href={target}
-      aria-label={label}
+      href={pathname.replace(new RegExp(`^/${current}(?=/|$)`), `/${other}`)}
+      aria-label={`${other === "cs" ? "CZ" : "EN"}, ${label}`}
       lang={other}
-      className="border border-border rounded-md px-2.5 py-1 text-muted hover:text-foreground hover:border-accent transition-colors"
+      className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
     >
-      {shortLabel}
+      {other === "cs" ? "CZ" : "EN"}
     </Link>
   );
 }

@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isLocale, type Locale } from "@/lib/i18n";
-import { getDict } from "@/lib/i18n/dictionaries";
-import { AuditForm } from "@/components/AuditForm";
-import { SITE_URL, CREATOR } from "@/lib/site";
 import { notFound } from "next/navigation";
+import { AuditHero } from "@/components/AuditHero";
+import { PillarIcon } from "@/components/PillarIcon";
+import { PILLARS } from "@/components/report/Dial";
+import { FindingCard, type UiFinding } from "@/components/report/FindingsList";
+import { priorityOf } from "@/lib/audit/build";
+import { CATALOG, ROLE_INFO } from "@/lib/audit/catalog";
+import { isLocale } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n/dictionaries";
+import { SITE_URL, CREATOR } from "@/lib/site";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -15,18 +20,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!isLocale(locale)) return {};
   const dict = getDict(locale);
   return {
-    title: `${dict.tagline} — ${dict.siteName}`,
+    title: { absolute: `${dict.tagline} | ${dict.siteName}` },
     description: dict.home.metaDescription,
     alternates: { canonical: `/${locale}`, languages: { en: "/en", cs: "/cs" } },
   };
 }
 
 export default async function HomePage(props: Props) {
-  const { locale: rawLocale } = await props.params;
-  if (!isLocale(rawLocale)) notFound();
-  const locale = rawLocale as Locale;
+  const { locale } = await props.params;
+  if (!isLocale(locale)) notFound();
   const dict = getDict(locale);
   const t = dict.home;
+  const r = dict.report;
 
   // ponytail: no logo/sameAs — there is no logo file in the repo and no
   // confirmed social profiles, and a schema block is worth exactly as much as
@@ -42,111 +47,113 @@ export default async function HomePage(props: Props) {
         url: CREATOR.url,
         email: CREATOR.email,
         founder: { "@type": "Person", name: CREATOR.name, url: CREATOR.url },
-        contactPoint: {
-          "@type": "ContactPoint",
-          contactType: "customer support",
-          email: CREATOR.email,
-          availableLanguage: ["cs", "en"],
-        },
+        contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CREATOR.email, availableLanguage: ["cs", "en"] },
       },
       {
         "@type": "WebApplication",
         name: dict.siteName,
         url: `${SITE_URL}/${locale}`,
-        applicationCategory: "SEO and accessibility audit",
+        applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        offers: { "@type": "Offer", price: "0", priceCurrency: "CZK" },
         description: t.heroSubtitle,
+        inLanguage: locale,
         publisher: { "@id": orgId },
-        creator: {
-          "@type": "Person",
-          name: CREATOR.name,
-          url: CREATOR.url,
-          worksFor: { "@id": orgId },
-        },
       },
     ],
   };
 
-  const pillarKeys = ["ai", "seo", "a11y"] as const;
+  // A real entry of the catalog, so the example can't drift from what reports say.
+  const def = CATALOG["ai-crawlers-blocked"];
+  const example: UiFinding = {
+    checkId: def.id,
+    pillar: def.pillar,
+    priority: priorityOf(def.impact, def.effort),
+    quickWin: true,
+    confidence: def.confidence,
+    roles: def.roles.map((id) => ({ id, label: ROLE_INFO[id][locale] })),
+    title: def.title[locale],
+    why: def.why[locale],
+    fix: def.fix[locale],
+    evidence: [locale === "cs" ? "Zablokováno v robots.txt: OAI-SearchBot (ChatGPT search), PerplexityBot (Perplexity)" : "Blocked in robots.txt: OAI-SearchBot (ChatGPT search), PerplexityBot (Perplexity)"],
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-4">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <AuditHero locale={locale} t={t} pillarNames={r.pillarNames} />
 
-      {/* Hero */}
-      <section className="py-16 sm:py-24 flex flex-col items-center text-center">
-        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight max-w-3xl leading-tight">
-          {t.heroTitle}
-        </h1>
-        <p className="mt-5 text-muted max-w-2xl text-base sm:text-lg">{t.heroSubtitle}</p>
-        <div className="mt-8 w-full flex justify-center">
-          <AuditForm
-            locale={locale}
-            labels={{
-              urlLabel: t.urlLabel,
-              urlPlaceholder: t.urlPlaceholder,
-              submit: t.submit,
-              submitting: t.submitting,
-              progress: t.progress,
-              errors: {
-                invalid: t.errorInvalid,
-                unreachable: t.errorUnreachable,
-                siteError: t.errorSiteError,
-                rateLimit: t.errorRateLimit,
-                generic: t.errorGeneric,
-              },
-            }}
-          />
+      <section aria-labelledby="h-areas" className="border-y border-border bg-surface">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
+          <h2 id="h-areas" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            {t.areasTitle.replace("{n}", String(Object.keys(CATALOG).length))}
+          </h2>
+          <div className="mt-10 grid gap-x-12 gap-y-12 md:grid-cols-3">
+            {PILLARS.map((p) => (
+              <div key={p}>
+                <PillarIcon pillar={p} className="h-9 w-9 text-accent" />
+                <h3 className="mt-4 text-xl font-bold">{t.areas[p].title}</h3>
+                <p className="mt-2 leading-relaxed text-muted">{t.areas[p].text}</p>
+                <ul className="mt-5 divide-y divide-border border-t border-border">
+                  {t.areas[p].checks.map((c) => (
+                    <li key={c} className="py-2.5">
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
-        <p className="mt-4 text-sm text-muted">{t.free}</p>
-        <p className="mt-2 text-xs text-muted">
-          {t.termsNote}{" "}
-          <Link href={`/${locale}/terms`} className="underline hover:text-foreground">{dict.nav.terms}</Link>
+      </section>
+
+      <section aria-labelledby="h-finding" className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-16 sm:py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <div className="lg:sticky lg:top-28">
+          <h2 id="h-finding" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            {t.findingTitle}
+          </h2>
+          <p className="mt-5 text-lg leading-relaxed text-muted">{t.findingText}</p>
+        </div>
+        <figure>
+          <div className="sheet">
+            <FindingCard f={example} open labels={{ finding: r.finding, pillarNames: r.pillarNames, priorities: r.priorities }} />
+          </div>
+          <figcaption className="mt-3 text-sm text-muted">{t.findingSample}</figcaption>
+        </figure>
+      </section>
+
+      <section aria-labelledby="h-honest" className="mx-auto max-w-6xl px-4 pb-20">
+        <h2 id="h-honest" className="text-3xl font-bold tracking-tight sm:text-4xl">
+          {t.honestTitle}
+        </h2>
+        <dl className="mt-8 divide-y divide-border border-y border-border">
+          {t.honest.map((x) => (
+            <div key={x.title} className="grid gap-x-12 gap-y-1 py-6 md:grid-cols-[1fr_1.9fr]">
+              <dt className="text-lg font-bold">{x.title}</dt>
+              <dd className="max-w-2xl leading-relaxed text-muted">{x.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-6">
+          <Link href={`/${locale}/methodology`} className="font-semibold text-accent underline underline-offset-4 hover:no-underline">
+            {dict.nav.methodology}
+          </Link>
         </p>
       </section>
 
-      {/* Pillars */}
-      <section aria-labelledby="pillars-heading" className="py-8">
-        <h2 id="pillars-heading" className="text-2xl font-bold mb-6">
-          {t.pillarsTitle}
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {pillarKeys.map((k) => (
-            <div
-              key={k}
-              className="rounded-xl border border-border bg-surface p-6 hover:border-accent/60 transition-colors"
-            >
-              <h3 className="font-semibold text-lg mb-2 text-accent">{t.pillars[k].title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{t.pillars[k].text}</p>
-            </div>
-          ))}
+      <section aria-labelledby="h-monitoring" className="mx-auto max-w-6xl px-4">
+        <div className="dark-panel flex flex-wrap items-center gap-x-12 gap-y-6 rounded-xl bg-[#23262c] p-8 text-[#eff2f6] sm:p-12">
+          <div className="min-w-64 flex-1">
+            <h2 id="h-monitoring" className="text-2xl font-bold sm:text-3xl">
+              {t.monitoringTitle}
+            </h2>
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-[#c3cad4]">{t.monitoringText}</p>
+          </div>
+          <Link href={`/${locale}/monitoring`} className="btn btn-main">
+            {t.monitoringLink}
+          </Link>
         </div>
       </section>
-
-      {/* How it works */}
-      <section aria-labelledby="how-heading" className="py-12">
-        <h2 id="how-heading" className="text-2xl font-bold mb-6">
-          {t.howTitle}
-        </h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {t.how.map((step, i) => (
-            <li key={i} className="rounded-xl border border-border bg-surface p-6 relative">
-              <span
-                aria-hidden="true"
-                className="absolute -top-3 left-6 bg-accent text-accent-contrast font-bold rounded-full h-7 w-7 flex items-center justify-center text-sm"
-              >
-                {i + 1}
-              </span>
-              <h3 className="font-semibold mt-2 mb-2">{step.title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </div>
+    </>
   );
 }

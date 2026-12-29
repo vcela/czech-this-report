@@ -147,12 +147,15 @@ async function api<T>(userId: number, url: string, init?: RequestInit): Promise<
 const WM = "https://www.googleapis.com/webmasters/v3/sites";
 const enc = encodeURIComponent;
 
+/** Yesterday's numbers shown at once beat fresh ones after a wait. */
+const STALE_MS = 3 * 86_400_000;
+
 /** Properties the owner has in Search Console. */
 export function listProperties(userId: number) {
   return cached(`gsc:${userId}:props`, 3600_000, async () => {
     const r = await api<{ siteEntry?: { siteUrl: string; permissionLevel: string }[] }>(userId, WM);
     return (r.siteEntry ?? []).filter((s) => s.permissionLevel !== "siteUnverifiedUser").map((s) => s.siteUrl);
-  });
+  }, STALE_MS);
 }
 
 /** The best Search Console property for a site: its own folder if it has one, then the domain, then https / www variants. */
@@ -178,9 +181,6 @@ export interface GscSummary {
   from: string;
   to: string;
 }
-
-/** Yesterday's numbers shown at once beat fresh ones after a wait. */
-const STALE_MS = 3 * 86_400_000;
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 

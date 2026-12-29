@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCopy } from "../useCopy";
 
 interface Prompt {
   label: string;
@@ -35,26 +36,16 @@ function PromptCard({
   copyLabel: string;
   copiedLabel: string;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(prompt.text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* clipboard unavailable */
-    }
-  }
+  const { copied, copy } = useCopy();
 
   return (
-    <div className="rounded-lg border border-border bg-background p-4">
+    <div className="sheet p-5">
       <div className="flex items-start justify-between gap-3 mb-2">
         <p className="text-sm font-semibold text-foreground">{prompt.label}</p>
         <button
           type="button"
-          onClick={copy}
-          className="shrink-0 rounded-md border border-border px-3 py-1 text-xs text-muted hover:text-foreground hover:border-accent transition-colors"
+          onClick={() => copy(prompt.text)}
+          className="btn min-h-9! shrink-0 px-3! py-1! text-sm"
         >
           {copied ? copiedLabel : copyLabel}
         </button>
@@ -78,14 +69,14 @@ export function AiSelfTest({ labels, host }: { labels: Labels; host: string }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="rounded-md border border-accent/60 px-4 py-2 text-sm font-medium text-accent hover:bg-accent/10 transition-colors"
+        className="btn"
       >
         {open ? labels.hide : labels.show}
       </button>
 
       {open && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-muted leading-relaxed">{labels.intro}</p>
+          <p className="max-w-3xl leading-relaxed text-muted">{labels.intro}</p>
 
           <div>
             <p className="text-sm font-semibold mb-2">{labels.chatsLabel}</p>
@@ -96,9 +87,9 @@ export function AiSelfTest({ labels, host }: { labels: Labels; host: string }) {
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground hover:border-accent transition-colors"
+                  className="btn text-sm"
                 >
-                  {c.name} ↗
+                  {c.name}
                 </a>
               ))}
             </div>
@@ -118,7 +109,7 @@ export function AiSelfTest({ labels, host }: { labels: Labels; host: string }) {
             </div>
           </div>
 
-          <p className="text-xs text-muted leading-relaxed">{labels.note}</p>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted">{labels.note}</p>
         </div>
       )}
     </div>

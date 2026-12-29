@@ -10,7 +10,7 @@ import { PRICES, assertCredits, recordUsage, type Meter } from "./credits";
  * comparable to what ChatGPT users see.
  */
 const KEY = process.env.OPENAI_API_KEY ?? "";
-const MODEL = process.env.OPENAI_MODEL || "gpt-5-mini";
+const MODEL = process.env.OPENAI_MODEL || "gpt-6.1-terra";
 export const aiConfigured = () => !!KEY;
 
 interface Answer {
@@ -24,6 +24,8 @@ async function respond(opts: {
   input: string;
   webSearch?: boolean;
   schema?: { name: string; schema: object };
+  /** Suggestions are short tasks; the growth plan is worth more thinking. */
+  effort?: "low" | "medium";
 }): Promise<Answer> {
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -32,6 +34,7 @@ async function respond(opts: {
       model: MODEL,
       store: false, // otherwise OpenAI keeps every request for later retrieval
       input: opts.input,
+      ...(opts.effort && /^(gpt-[5-9]|o\d)/.test(MODEL) ? { reasoning: { effort: opts.effort } } : {}),
       ...(opts.webSearch ? { tools: [{ type: "web_search" }] } : {}),
       ...(opts.schema
         ? { text: { format: { type: "json_schema", name: opts.schema.name, schema: opts.schema.schema, strict: true } } }
@@ -113,14 +116,24 @@ export async function runGeoCheck(site: Site): Promise<number> {
     `INSERT INTO geo_results (site_id, run_at, prompt, cited, mentioned, cited_urls, answer) VALUES (?, ?, ?, ?, ?, ?, ?)`
   );
   const runAt = Date.now();
+  // All questions at once: each waits for its own web search, so in a row they took minutes.
+  const settled = await Promise.allSettled(
+    prompts.map((prompt) => respond({ meter: { userId: site.user_id, siteId: site.id, kind: "geo" }, input: prompt, webSearch: true }))
+  );
+  // Answers that did arrive are paid for, so one failed question doesn't throw them away.
+  const failed = settled.find((r) => r.status === "rejected");
+  if (failed && settled.every((r) => r.status === "rejected")) throw failed.reason;
+  if (failed) console.error(`Some AI citation questions failed for ${site.host}`, failed.reason);
   let n = 0;
-  for (const prompt of prompts) {
-    const a = await respond({ meter: { userId: site.user_id, siteId: site.id, kind: "geo" }, input: prompt, webSearch: true });
+  for (const [i, r] of settled.entries()) {
+    if (r.status !== "fulfilled") continue;
+    n++;
+    const a = r.value;
+    const prompt = prompts[i];
     const cited = a.citations.some((u) => inSite(u, site.host));
     const lower = a.text.toLowerCase();
     const mentioned = cited || lower.includes(site.host.toLowerCase()) || (brand.length > 2 && lower.includes(brand));
     save.run(site.id, runAt, prompt, cited ? 1 : 0, mentioned ? 1 : 0, JSON.stringify(a.citations.slice(0, 20)), a.text.slice(0, 4000));
-    n++;
   }
   return n;
 }
@@ -160,6 +173,7 @@ export async function suggestPrompts(site: Site): Promise<string[]> {
   const brief = await siteBrief(site);
   const r = await respond({
     meter: { userId: site.user_id, siteId: site.id, kind: "prompts" },
+    effort: "low",
     input: `${brief}\n\nWrite 6 questions a potential customer of this website might type into ChatGPT when looking for what it offers — without naming the brand. Write them in the website's language. Realistic, specific, varied (comparisons, "best … in <city>", how-to, price).`,
     schema: {
       name: "prompts",
@@ -205,6 +219,7 @@ export async function suggestTopics(site: Site, s: PlanSignals, locale: string):
   const lang = locale === "cs" ? "Czech" : "English";
   const r = await respond({
     meter: { userId: site.user_id, siteId: site.id, kind: "topics" },
+    effort: "medium",
     input: `${brief}
 
 UNUSED POTENTIAL — Google searches where the site already ranks at positions 4–20 (Google considers it relevant, but most clicks go to positions 1–3):
@@ -268,6 +283,7 @@ export async function findCompetitors(site: Site, locale: string): Promise<{ dom
   const brief = await siteBrief(site);
   const r = await respond({
     meter: { userId: site.user_id, siteId: site.id, kind: "competitors" },
+    effort: "low",
     input: `${brief}\n\nSearch the web and list up to 6 websites that compete with this one for the same customers (same offer, same market/country). Exclude marketplaces, directories and the site itself. Give the bare domain and one short reason in ${locale === "cs" ? "Czech" : "English"}.`,
     webSearch: true,
     schema: {

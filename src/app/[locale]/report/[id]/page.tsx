@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getReport } from "@/lib/db";
-import { CATALOG, ROLE_INFO } from "@/lib/audit/catalog";
-import { MANUAL_CHECKLIST } from "@/lib/audit/checks/a11y";
-import { isLocale, type Locale } from "@/lib/i18n";
-import { getDict } from "@/lib/i18n/dictionaries";
-import { ScoreGauge, bandOf } from "@/components/report/ScoreGauge";
-import { FindingsExplorer } from "@/components/report/FindingsExplorer";
-import { FixPrompt } from "@/components/report/FixPrompt";
+import { getUser } from "@/lib/auth";
+import { CATALOG } from "@/lib/audit/catalog";
 import { reportFixPrompt, toUiFindings } from "@/lib/audit/fixPrompt";
-import { ShareBar } from "@/components/report/ShareBar";
+import type { Report } from "@/lib/audit/types";
+import { getReport, getReportMeta } from "@/lib/db";
+import { isLocale } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n/dictionaries";
 import { ContactForm } from "@/components/report/ContactForm";
-import { AiSelfTest } from "@/components/report/AiSelfTest";
-import { AuditForm } from "@/components/AuditForm";
+import { FixPrompt } from "@/components/report/FixPrompt";
+import { ReportBody } from "@/components/report/ReportBody";
+import { ReportHead } from "@/components/report/ReportHead";
+import { CountView, PendingRefresh, ReportTools } from "@/components/report/ReportTools";
 import { CREATOR } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -22,344 +21,141 @@ interface Props {
   params: Promise<{ locale: string; id: string }>;
 }
 
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { locale, id } = await props.params;
-  if (!isLocale(locale)) return {};
-  const dict = getDict(locale);
+/** Reports made in the account are private: to anyone but their owner they don't exist. */
+async function openReport(id: string) {
   const report = getReport(id);
-  if (!report) return { title: dict.report.notFoundTitle };
-  const host = new URL(report.finalUrl).hostname;
+  const meta = report && getReportMeta(id);
+  if (!report || !meta) return null;
+  const user = await getUser();
+  const mine = (ownerId: number | null) => ownerId === null || ownerId === user?.id;
+  if (!mine(meta.ownerId)) return null;
+  const prevMeta = report.prevId ? getReportMeta(report.prevId) : null;
   return {
-    title: `${host} — ${report.overall}/100 | ${dict.report.title}`,
-    description: `${dict.report.pillarNames.ai} ${report.pillars.ai.score}, ${dict.report.pillarNames.seo} ${report.pillars.seo.score}, ${dict.report.pillarNames.a11y} ${report.pillars.a11y.score}.`,
-    robots: { index: false }, // reports are private-by-link
-    alternates: {
-      canonical: `/${locale}/report/${id}`,
-      languages: { en: `/en/report/${id}`, cs: `/cs/report/${id}` },
-    },
+    report,
+    prev: prevMeta && mine(prevMeta.ownerId) ? getReport(report.prevId!) : null,
+    screenshot: meta.screenshot,
+    isPrivate: meta.ownerId !== null,
+    signedIn: !!user,
   };
 }
 
-function DeltaBadge({ prev, curr }: { prev: number; curr: number }) {
-  const d = curr - prev;
-  if (d === 0) return <span className="text-muted">±0</span>;
-  return d > 0 ? (
-    <span className="text-score-green font-semibold">▲ +{d}</span>
-  ) : (
-    <span className="text-score-red font-semibold">▼ {d}</span>
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { locale, id } = await props.params;
+  if (!isLocale(locale)) return {};
+  const t = getDict(locale).report;
+  const r = (await openReport(id))?.report;
+  if (!r) return { title: t.notFoundTitle, robots: { index: false } };
+  return {
+    title: `${new URL(r.finalUrl).hostname}: ${r.overall}/100, ${t.title}`,
+    description: `${t.pillarNames.ai} ${r.pillars.ai.score}, ${t.pillarNames.seo} ${r.pillars.seo.score}, ${t.pillarNames.a11y} ${r.pillars.a11y.score}.`,
+    robots: { index: false }, // reports are private by link
+    alternates: { canonical: `/${locale}/report/${id}`, languages: { en: `/en/report/${id}`, cs: `/cs/report/${id}` } },
+  };
+}
+
+function Changes({ report, prev, labels, locale }: { report: Report; prev: Report; labels: { title: string; fixed: string; appeared: string }; locale: "en" | "cs" }) {
+  const ids = (r: Report) => new Set(r.findings.map((f) => f.checkId));
+  const now = ids(report);
+  const before = ids(prev);
+  const rows = [
+    { label: labels.fixed, cls: "text-score-green", list: [...before].filter((x) => !now.has(x)) },
+    { label: labels.appeared, cls: "text-score-red", list: [...now].filter((x) => !before.has(x)) },
+  ].filter((r) => r.list.length);
+  if (!rows.length) return null;
+  return (
+    <section aria-label={labels.title} className="mt-6">
+      <h2 className="font-bold">{labels.title}</h2>
+      {rows.map((r) => (
+        <p key={r.label} className="mt-1 leading-relaxed text-muted">
+          <b className={r.cls}>{r.label}:</b> {r.list.map((x) => CATALOG[x]?.title[locale] ?? x).join(" ")}
+        </p>
+      ))}
+    </section>
   );
 }
 
 export default async function ReportPage(props: Props) {
-  const { locale: rawLocale, id } = await props.params;
-  if (!isLocale(rawLocale)) notFound();
-  const locale = rawLocale as Locale;
+  const { locale, id } = await props.params;
+  if (!isLocale(locale)) notFound();
   const dict = getDict(locale);
   const t = dict.report;
+  const open = await openReport(id);
 
-  const report = getReport(id);
-  if (!report) {
+  if (!open) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
-        <h1 className="text-3xl font-bold mb-3">{t.notFoundTitle}</h1>
-        <p className="text-muted mb-6">{t.notFoundText}</p>
-        <Link
-          href={`/${locale}`}
-          className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-6 py-3 hover:bg-accent-strong transition-colors"
-        >
+        <h1 className="text-3xl font-bold">{t.notFoundTitle}</h1>
+        <p className="mb-8 mt-4 text-lg text-muted">{t.notFoundText}</p>
+        <Link href={`/${locale}`} className="btn btn-main">
           {t.runNew}
         </Link>
       </div>
     );
   }
 
-  const prev = report.prevId ? getReport(report.prevId) : null;
+  const { report, prev, screenshot, isPrivate, signedIn } = open;
   const findings = toUiFindings(report, locale);
-  const host = new URL(report.finalUrl).hostname;
-  const dateFmt = new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", {
-    dateStyle: "long",
-    timeStyle: "short",
-  });
-
-  const pillarKeys = ["ai", "seo", "a11y"] as const;
-  const roleOptions = Object.entries(ROLE_INFO).map(([idKey, v]) => ({
-    id: idKey,
-    label: v[locale],
-  }));
-
-  const passedByPillar = pillarKeys.map((pk) => ({
-    pillar: pk,
-    items: report.passed
-      .filter((p) => p.pillar === pk && CATALOG[p.checkId])
-      .map((p) => CATALOG[p.checkId].passTitle[locale]),
-  }));
-
-  const conf = report.a11y.conformance;
-  const perf = report.perf;
-
-  const fixPromptText = reportFixPrompt(report, locale, findings);
+  const host = new URL(report.finalUrl).hostname.replace(/^www\./, "");
+  const shortUrl = report.finalUrl.split(/[?#]/)[0]; // tracking parameters added by a redirect help no one
+  const date = new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Prague" }).format(new Date(report.createdAt));
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 space-y-10">
-      {/* Header */}
-      <header>
-        <p className="text-sm text-muted">
-          {t.for}{" "}
-          <a href={report.finalUrl} rel="noopener nofollow" className="text-accent hover:underline break-all">
-            {report.finalUrl}
-          </a>
-        </p>
-        <h1 className="text-3xl sm:text-4xl font-bold mt-1 break-words">
-          {report.siteTitle || host}
-        </h1>
-        <p className="text-sm text-muted mt-2">
-          {t.scanned} {dateFmt.format(new Date(report.createdAt))} · {t.duration}{" "}
-          {(report.durationMs / 1000).toFixed(1)} s
-        </p>
-      </header>
-
-      {/* Scores */}
-      <section
-        aria-label={t.pillarScores}
-        className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
+    <div className="mx-auto max-w-6xl px-4 pt-10">
+      {!signedIn && <CountView event="report-view" />}
+      {report.perf.source === "pending" && <PendingRefresh id={report.id} />}
+      <ReportHead
+        report={report}
+        prev={prev}
+        screenshot={screenshot}
+        locale={locale}
+        t={t}
+        title={
+          <>
+            <h1 className="text-4xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-5xl">{host}</h1>
+            <p className="mt-3 text-muted">
+              {t.scannedAt.replace("{date}", date)}.{" "}
+              <a href={report.finalUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4 [overflow-wrap:anywhere] hover:text-foreground">
+                {shortUrl}
+              </a>
+            </p>
+          </>
+        }
       >
-        <div className="flex flex-wrap justify-center gap-8 sm:gap-12 items-center">
-          <ScoreGauge
-            score={report.overall}
-            label={t.overall}
-            bandLabel={t.bands[bandOf(report.overall)]}
-            size={160}
-          />
-          <div className="flex flex-wrap justify-center gap-6 sm:gap-8">
-            {pillarKeys.map((pk) => (
-              <ScoreGauge
-                key={pk}
-                score={report.pillars[pk].score}
-                label={t.pillarNames[pk]}
-                bandLabel={t.bands[bandOf(report.pillars[pk].score)]}
-                size={116}
-              />
-            ))}
-          </div>
+        {prev && <Changes report={report} prev={prev} labels={t.compare} locale={locale} />}
+        <div className="mt-6">
+          {/* a re-scan from here would create a public copy of a private report */}
+          <ReportTools locale={locale} dict={{ home: dict.home, share: t.share }} rescan={isPrivate ? undefined : { url: report.finalUrl, prevId: report.id }} />
         </div>
+      </ReportHead>
 
-        {prev && (
-          <div className="mt-6 pt-5 border-t border-border">
-            <h2 className="font-semibold mb-2">{t.compare.title}</h2>
-            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-              <div className="flex gap-2">
-                <dt className="text-muted">{t.compare.overall}:</dt>
-                <dd>
-                  {prev.overall} → {report.overall} <DeltaBadge prev={prev.overall} curr={report.overall} />
-                </dd>
-              </div>
-              {pillarKeys.map((pk) => (
-                <div key={pk} className="flex gap-2">
-                  <dt className="text-muted">{t.pillarNames[pk]}:</dt>
-                  <dd>
-                    {prev.pillars[pk].score} → {report.pillars[pk].score}{" "}
-                    <DeltaBadge prev={prev.pillars[pk].score} curr={report.pillars[pk].score} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-      </section>
-
-      {/* Fix it with AI — one-click prompt for an AI coding assistant */}
-      <FixPrompt
-        prompt={fixPromptText}
-        labels={{
-          title: t.fixPrompt.title,
-          intro: t.fixPrompt.intro,
-          copy: t.fixPrompt.copy,
-          copied: t.fixPrompt.copied,
-          hint: t.fixPrompt.hint,
-          show: t.fixPrompt.show,
-          hide: t.fixPrompt.hide,
-        }}
-      />
-
-      {/* Findings */}
-      <FindingsExplorer
-        reportId={report.id}
+      <ReportBody
+        report={report}
         findings={findings}
-        roleOptions={roleOptions}
-        labels={{
-          fixFirst: t.fixFirst,
-          fixFirstNote: t.fixFirstNote,
-          allFindings: t.allFindings,
-          filters: t.filters,
-          finding: t.finding,
-          priorities: t.priorities,
-          pillarNames: t.pillarNames,
-        }}
+        locale={locale}
+        t={t}
+        afterFindings={
+          <div className="space-y-6">
+            {findings.length > 0 && <FixPrompt prompt={reportFixPrompt(report, locale, findings)} labels={t.fixPrompt} />}
+            <details className="slide no-print max-w-3xl">
+              <summary className="cursor-pointer py-2 font-semibold">{t.share.staleTitle}</summary>
+              <p className="pt-2 leading-relaxed text-muted">{t.share.staleText}</p>
+            </details>
+          </div>
+        }
       />
 
-      {/* Accessibility conformance + manual checklist */}
-      <section aria-labelledby="conf-title" className="rounded-xl border border-border bg-surface p-6">
-        <h2 id="conf-title" className="text-xl font-bold mb-2">
-          {t.conformance.title}
-        </h2>
-        <p className="text-2xl font-semibold mb-3">
-          <span
-            className={
-              conf === "below-a"
-                ? "text-score-red"
-                : conf === "a"
-                  ? "text-score-orange"
-                  : conf === "aa"
-                    ? "text-score-green"
-                    : "text-muted"
-            }
-          >
-            {t.conformance[conf]}
-          </span>
-        </p>
-        <p className="text-sm text-muted leading-relaxed mb-2">{t.conformance.note}</p>
-        <p className="text-sm text-muted leading-relaxed">{t.conformance.legal}</p>
-
-        <h3 className="text-lg font-bold mt-6 mb-1">{t.manualTitle}</h3>
-        <p className="text-sm text-muted mb-4">{t.manualNote}</p>
-        <div className="space-y-2">
-          {MANUAL_CHECKLIST.map((item) => (
-            <details key={item.id} className="group rounded-lg border border-border bg-surface-2/50">
-              <summary className="flex items-center gap-2 cursor-pointer list-none px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90 select-none">
-                  ▸
-                </span>
-                <span className="font-medium text-sm flex-1">{item[locale].title}</span>
-                <span className="text-xs font-mono text-muted whitespace-nowrap">WCAG {item.wcag}</span>
-              </summary>
-              <div className="px-4 pb-4 pt-1 text-sm text-muted leading-relaxed">
-                <span className="font-semibold text-foreground">{t.manualHow}: </span>
-                {item[locale].how}
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Honest AI testing note */}
-      <section aria-labelledby="ai-note" className="rounded-xl border border-dashed border-accent/50 bg-surface p-6">
-        <h2 id="ai-note" className="text-lg font-bold mb-2">
-          {t.aiNote.title}
-        </h2>
-        <p className="text-sm text-muted leading-relaxed mb-2">{t.aiNote.text}</p>
-        <p className="text-sm leading-relaxed">
-          <a href="#hire" className="text-accent hover:underline font-medium">
-            {t.aiNote.cta}
-          </a>
-        </p>
-        <AiSelfTest labels={t.aiNote.selfTest} host={host} />
-      </section>
-
-      {/* Performance detail */}
-      <section aria-labelledby="perf-title" className="rounded-xl border border-border bg-surface p-6">
-        <h2 id="perf-title" className="text-lg font-bold mb-3">
-          {perf.source === "psi" ? t.perf.titleMeasured : t.perf.titleBasic}
-        </h2>
-        {perf.source === "basic" && (
-          <p className="text-sm text-muted mb-4">{t.perf.basicNote}</p>
-        )}
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-          {perf.source === "psi" && perf.performanceScore !== undefined && (
-            <div>
-              <dt className="text-muted">{t.perf.score}</dt>
-              <dd className="text-xl font-semibold">{perf.performanceScore}/100</dd>
-            </div>
-          )}
-          {perf.source === "psi" && perf.lcpMs !== undefined && (
-            <div>
-              <dt className="text-muted">{t.perf.lcp}</dt>
-              <dd className="text-xl font-semibold">{(perf.lcpMs / 1000).toFixed(1)} s</dd>
-            </div>
-          )}
-          {perf.source === "psi" && perf.cls !== undefined && (
-            <div>
-              <dt className="text-muted">{t.perf.cls}</dt>
-              <dd className="text-xl font-semibold">{perf.cls}</dd>
-            </div>
-          )}
-          {perf.ttfbMs !== undefined && (
-            <div>
-              <dt className="text-muted">{t.perf.ttfb}</dt>
-              <dd className="text-xl font-semibold">{(perf.ttfbMs / 1000).toFixed(2)} s</dd>
-            </div>
-          )}
-          {perf.htmlBytes !== undefined && (
-            <div>
-              <dt className="text-muted">{t.perf.htmlSize}</dt>
-              <dd className="text-xl font-semibold">{Math.round(perf.htmlBytes / 1024)} kB</dd>
-            </div>
-          )}
-        </dl>
-      </section>
-
-      {/* Passed checks */}
-      <section aria-labelledby="passed-title">
-        <h2 id="passed-title" className="text-xl font-bold mb-1">
-          {t.passedTitle}{" "}
-          <span className="text-muted font-normal text-base">
-            ({report.passed.length} {t.passedNote})
-          </span>
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-3 mt-4">
-          {passedByPillar.map(({ pillar, items }) => (
-            <div key={pillar} className="rounded-xl border border-border bg-surface p-5">
-              <h3 className="font-semibold text-sm mb-3">{t.pillarNames[pillar]}</h3>
-              <ul className="space-y-1.5 text-sm text-muted">
-                {items.map((title, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span aria-hidden="true" className="text-score-green">✓</span>
-                    {title}
-                  </li>
-                ))}
-                {items.length === 0 && <li>—</li>}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Share + rescan */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ShareBar labels={t.share} />
-        <div className="no-print rounded-xl border border-border bg-surface p-5">
-          <h2 className="font-semibold mb-3">{t.share.rescan}</h2>
-          <AuditForm
-            locale={locale}
-            compact
-            prefillUrl={report.finalUrl}
-            prevId={report.id}
-            rescanLabel={t.share.rescan}
-            rescanningLabel={t.share.rescanning}
-            labels={{
-              urlLabel: dict.home.urlLabel,
-              urlPlaceholder: dict.home.urlPlaceholder,
-              submit: t.share.rescan,
-              submitting: t.share.rescanning,
-              progress: dict.home.progress,
-              errors: {
-                invalid: dict.home.errorInvalid,
-                unreachable: dict.home.errorUnreachable,
-                siteError: dict.home.errorSiteError,
-                rateLimit: dict.home.errorRateLimit,
-                generic: dict.home.errorGeneric,
-              },
-            }}
-          />
-        </div>
+      <div className="no-print mt-20 space-y-16">
+        <section className="flex flex-wrap items-center gap-x-10 gap-y-5 border-y border-border py-10">
+          <div className="min-w-64 flex-1">
+            <h2 className="text-2xl font-bold">{dict.home.monitoringTitle}</h2>
+            <p className="mt-2 max-w-2xl leading-relaxed text-muted">{dict.home.monitoringText}</p>
+          </div>
+          <Link href={`/${locale}/monitoring`} className="btn">
+            {dict.home.monitoringLink}
+          </Link>
+        </section>
+        <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
       </div>
-
-      <details className="no-print rounded-xl border border-dashed border-border bg-surface p-5">
-        <summary className="font-semibold cursor-pointer">{t.share.staleTitle}</summary>
-        <p className="text-sm text-muted leading-relaxed mt-3">{t.share.staleText}</p>
-      </details>
-
-      {/* Hire form */}
-      <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
     </div>
   );
 }

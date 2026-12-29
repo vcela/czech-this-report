@@ -29,7 +29,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: `${dict.tagline} — ${dict.siteName}`,
+      default: `${dict.tagline} | ${dict.siteName}`,
       template: `%s | ${dict.siteName}`,
     },
     description: dict.home.metaDescription,
@@ -52,8 +52,11 @@ export default async function RootLayout(props: Props) {
   const dict = getDict(locale);
 
   return (
-    <html lang={locale} data-scroll-behavior="smooth" className={`${montserratAlternates.variable} h-full antialiased`}>
+    <html lang={locale} suppressHydrationWarning data-scroll-behavior="smooth" className={`${montserratAlternates.variable} h-full antialiased`}>
       <head>
+        {/* sets data-theme before the first paint, hence blocking and outside of React */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/theme.js"></script>
         <meta name="czech-this-verify" content="545d6d8fecc9fc0e65a4cd7d0c673405" />
         <script defer src="https://report.czech-this.com/ctr.js" data-site="xErIOegcCsWG"></script>
       </head>

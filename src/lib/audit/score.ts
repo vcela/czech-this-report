@@ -1,4 +1,4 @@
-import type { Finding, PassedCheck, Pillar, PillarScore, Priority } from "./types";
+import type { Finding, PassedCheck, Pillar, PillarScore, Priority, Report } from "./types";
 
 const PENALTY: Record<Priority, number> = {
   critical: 28,
@@ -22,7 +22,9 @@ export function scorePillar(pillar: Pillar, findings: Finding[]): PillarScore {
     counts[f.priority]++;
     penalty += PENALTY[f.priority];
   }
-  return { score: Math.max(0, Math.round(100 - penalty)), counts };
+  // One critical problem can undo everything else, so it never sits in a green pillar.
+  const cap = counts.critical > 0 ? 69 : 100;
+  return { score: Math.min(cap, Math.max(0, Math.round(100 - penalty))), counts };
 }
 
 export function overallScore(pillars: Record<Pillar, PillarScore>): number {
@@ -42,6 +44,16 @@ export function sortFindings(findings: Finding[]): Finding[] {
     if (a.quickWin !== b.quickWin) return a.quickWin ? -1 : 1;
     return 0;
   });
+}
+
+export function rescore(report: Report): Report {
+  const findings = sortFindings(report.findings);
+  const pillars = {
+    ai: scorePillar("ai", findings),
+    seo: scorePillar("seo", findings),
+    a11y: scorePillar("a11y", findings),
+  };
+  return { ...report, findings, pillars, overall: overallScore(pillars) };
 }
 
 export function bandOf(score: number): "red" | "orange" | "green" {

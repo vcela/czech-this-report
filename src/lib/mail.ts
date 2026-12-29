@@ -21,7 +21,8 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim() || undefined;
 // Must be an address on a domain verified in Resend, or their sandbox
 // address (onboarding@resend.dev) while testing without a custom domain.
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ? unquote(process.env.RESEND_FROM_EMAIL) : DEFAULT_FROM;
-const TO_EMAIL = process.env.CONTACT_TO_EMAIL ? unquote(process.env.CONTACT_TO_EMAIL) : CREATOR.email;
+/** Where enquiries and waitlist sign-ups are announced. */
+export const TO_EMAIL = process.env.CONTACT_TO_EMAIL ? unquote(process.env.CONTACT_TO_EMAIL) : CREATOR.email;
 
 // Name <email@domain> or plain email@domain — same shape Resend requires.
 const FROM_PATTERN = /^([^<>]+<)?[^\s<>@"]+@[^\s<>@"]+\.[^\s<>@"]+>?$/;

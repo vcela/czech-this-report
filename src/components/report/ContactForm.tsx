@@ -56,22 +56,19 @@ export function ContactForm({
     }
   }
 
-  const inputCls =
-    "w-full rounded-lg border border-border bg-background px-4 py-2.5 text-foreground placeholder:text-muted/60 focus:border-accent";
-
   return (
     <section
       id="hire"
       aria-labelledby="hire-title"
-      className="rounded-xl border border-accent/40 bg-surface p-6 sm:p-8"
+      className="sheet p-6 sm:p-10"
     >
-      <h2 id="hire-title" className="text-xl font-bold mb-2">
+      <h2 id="hire-title" className="mb-2 text-2xl font-bold">
         {labels.title}
       </h2>
-      <p className="text-sm text-muted leading-relaxed mb-5 max-w-2xl">{labels.text}</p>
+      <p className="mb-6 max-w-2xl leading-relaxed text-muted">{labels.text}</p>
 
       {state === "sent" ? (
-        <p role="status" className="text-score-green font-medium">
+        <p role="status" className="text-lg font-semibold text-score-green">
           {labels.sent}
         </p>
       ) : (
@@ -80,7 +77,7 @@ export function ContactForm({
             <label htmlFor="hire-name" className="block text-sm font-medium mb-1.5">
               {labels.name}
             </label>
-            <input id="hire-name" name="name" required autoComplete="name" className={inputCls} />
+            <input id="hire-name" name="name" required autoComplete="name" className="field" />
           </div>
           <div>
             <label htmlFor="hire-email" className="block text-sm font-medium mb-1.5">
@@ -92,7 +89,7 @@ export function ContactForm({
               type="email"
               required
               autoComplete="email"
-              className={inputCls}
+              className="field"
             />
           </div>
           {/* honeypot — hidden from real users, tempting for bots */}
@@ -110,14 +107,14 @@ export function ContactForm({
               required
               rows={4}
               defaultValue={labels.messagePrefill}
-              className={inputCls}
+              className="field"
             />
           </div>
           <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
             <button
               type="submit"
               disabled={state === "sending"}
-              className="rounded-lg bg-accent text-accent-contrast font-semibold px-6 py-2.5 hover:bg-accent-strong transition-colors disabled:opacity-60"
+              className="btn btn-main"
             >
               {state === "sending" ? labels.sending : labels.send}
             </button>
@@ -130,7 +127,7 @@ export function ContactForm({
               </p>
             )}
           </div>
-          <p className="sm:col-span-2 text-xs text-muted">{labels.privacy}{" "}
+          <p className="sm:col-span-2 text-sm text-muted">{labels.privacy}{" "}
             <a className="underline hover:text-foreground" href={privacyLink.href}>{privacyLink.label}</a>
           </p>
         </form>

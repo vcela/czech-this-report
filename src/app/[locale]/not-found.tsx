@@ -17,9 +17,9 @@ export default function NotFound() {
       </p>
       <Link
         href="/en"
-        className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-6 py-3 hover:bg-accent-strong transition-colors"
+        className="btn btn-main"
       >
-        Czech Th!s Report →
+        Czech Th!s Report
       </Link>
     </div>
   );

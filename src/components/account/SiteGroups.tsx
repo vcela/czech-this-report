@@ -28,7 +28,7 @@ export interface GroupItem {
 }
 
 const field =
-  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted/60 focus:border-accent";
+  "field";
 
 /**
  * Ranking rows split into the user's groups. Drag and drop moves a site; the
@@ -110,7 +110,7 @@ export function SiteGroups({
                         <input type="hidden" name="locale" value={locale} />
                         <input type="hidden" name="groupId" value={g.id} />
                         <SubmitButton variant="danger">{labels.remove}</SubmitButton>
-                        <span className="text-xs text-muted">{labels.removeNote}</span>
+                        <span className="text-sm text-muted">{labels.removeNote}</span>
                       </form>
                     </div>
                   </details>
@@ -142,7 +142,7 @@ export function SiteGroups({
                         value={groupOf(it) ?? ""}
                         onChange={(e) => move(it.id, e.target.value ? Number(e.target.value) : null)}
                         aria-label={labels.move.replace("{site}", it.host)}
-                        className="w-28 shrink-0 rounded-md border border-border bg-surface px-1.5 py-1 text-xs text-muted"
+                        className="w-28 shrink-0 rounded-md border border-border bg-surface px-1.5 py-1 text-sm text-muted"
                       >
                         {sections.map((s) => (
                           <option key={s.id ?? "none"} value={s.id ?? ""}>

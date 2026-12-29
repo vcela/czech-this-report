@@ -31,7 +31,7 @@ export function recPrompt(rec: Rec, i: RecInput, url: string, locale: Locale): s
       const m = [
         p?.lcpMs !== undefined && `LCP ${n.format(Math.round(p.lcpMs / 100) / 10)} s`,
         p?.cls !== undefined && `CLS ${n.format(Math.round(p.cls * 100) / 100)}`,
-        p?.inpMs !== undefined && `INP ${n.format(Math.round(p.inpMs))} ms`,
+        p?.tbtMs !== undefined && `TBT ${n.format(Math.round(p.tbtMs))} ms`,
         p?.ttfbMs !== undefined && `TTFB ${n.format(Math.round(p.ttfbMs))} ms`,
         p?.requestCounts && `${P.scripts}: ${p.requestCounts.scripts}, ${P.images}: ${p.requestCounts.images}`,
       ].filter(Boolean);

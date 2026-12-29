@@ -6,6 +6,7 @@ import { LOCALES } from "@/lib/i18n";
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "",
+    "/monitoring",
     "/methodology",
     "/about",
     "/privacy",

@@ -86,14 +86,14 @@ export default async function SearchPage(props: Props) {
         {!google || !site.gsc_property ? (
           <p className="text-muted">
             {!google ? t.notConnected : t.noProperty}{" "}
-            <Link href={`${base}/setup`} className="text-accent hover:underline">{t.goSetup} →</Link>
+            <Link href={`${base}/setup`} className="text-accent hover:underline">{t.goSetup}</Link>
           </p>
         ) : !gsc ? (
           <p className="text-muted">{t.noRows}</p>
         ) : (
           <>
             <p className="text-sm text-muted mb-4">{fill(t.gscPeriod, { days: range, to: d.format(new Date(gsc.to)) })}</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <div className="mb-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
               <Metric label={t.clicks} value={num.format(gsc.totals.clicks)} help={t.clicksHelp} />
               <Metric label={t.impressions} value={num.format(gsc.totals.impressions)} help={t.impressionsHelp} />
               <Metric label={t.ctr} value={pct.format(gsc.totals.ctr)} help={t.ctrHelp} />
@@ -134,7 +134,7 @@ export default async function SearchPage(props: Props) {
                     <span className="font-semibold">{label}</span> <span className="text-muted">({list.length})</span>
                     <span className="block text-sm text-muted mt-1">{advice}</span>
                   </summary>
-                  <ul className="mt-2 text-sm space-y-1 break-all">
+                  <ul className="mt-2 text-sm space-y-1 wrap-anywhere">
                     {list.slice(0, 100).map((r) => (
                       <li key={r.url}>
                         <a href={r.url} rel="noopener" className="text-accent hover:underline">{new URL(r.url).pathname}</a>
@@ -156,11 +156,11 @@ export default async function SearchPage(props: Props) {
 
       {/* ---------------- Sitemap + IndexNow ---------------- */}
       <div className="grid md:grid-cols-2 gap-4 mb-8">
-        <section className="rounded-xl border border-border bg-surface p-5" aria-labelledby="sm-h">
+        <section className="sheet p-5" aria-labelledby="sm-h">
           <h2 id="sm-h" className="font-semibold mb-2">{t.sitemapTitle}</h2>
           <p className="text-sm text-muted mb-3">{t.sitemapIntro}</p>
           {sitemaps.map((s) => (
-            <p key={s.path} className="text-sm mb-2 break-all">
+            <p key={s.path} className="text-sm mb-2 wrap-anywhere">
               {s.path}
               {s.lastDownloaded && <span className="block text-muted">{fill(t.sitemapLast, { date: dt.format(new Date(s.lastDownloaded)) })}</span>}
               {Number(s.errors) > 0 && <span className="block text-score-red">{fill(t.sitemapErrors, { n: s.errors ?? 0 })}</span>}
@@ -175,7 +175,7 @@ export default async function SearchPage(props: Props) {
             <p className="text-sm text-muted">{t.notConnected}</p>
           )}
         </section>
-        <section className="rounded-xl border border-border bg-surface p-5" aria-labelledby="in-h">
+        <section className="sheet p-5" aria-labelledby="in-h">
           <h2 id="in-h" className="font-semibold mb-2">{t.indexNowTitle}</h2>
           <p className="text-sm text-muted mb-3">{t.indexNowIntro}</p>
           {site.indexnow_last_at && <p className="text-sm text-muted mb-3">{fill(t.indexNowLast, { date: dt.format(new Date(site.indexnow_last_at)) })}</p>}
@@ -192,7 +192,7 @@ export default async function SearchPage(props: Props) {
         {!bots.installed ? (
           <p className="text-muted">
             {t.botsNotInstalled}{" "}
-            <Link href={`${base}/setup#bots`} className="text-accent hover:underline">{t.goSetup} →</Link>
+            <Link href={`${base}/setup#bots`} className="text-accent hover:underline">{t.goSetup}</Link>
           </p>
         ) : (
           <div className="grid lg:grid-cols-2 gap-4">
@@ -204,12 +204,12 @@ export default async function SearchPage(props: Props) {
                 return [
                   <span key="b">
                     {b.name} <span className="text-muted">· {b.operator}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-sm text-muted">
                       {t.kinds[b.kind]}
                       {!b.verify && ` · ${t.unverifiable}`}
                     </span>
-                    {s && s.fake > 0 && <span className="block text-xs text-score-orange">{fill(t.fake, { n: s.fake })}</span>}
-                    {s && s.errors > 0 && <span className="block text-xs text-score-red">{fill(t.errors, { n: s.errors })}</span>}
+                    {s && s.fake > 0 && <span className="block text-sm text-score-orange">{fill(t.fake, { n: s.fake })}</span>}
+                    {s && s.errors > 0 && <span className="block text-sm text-score-red">{fill(t.errors, { n: s.errors })}</span>}
                   </span>,
                   s?.hits ? num.format(s.hits) : "0",
                   s?.last ? d.format(new Date(s.last)) : <span key="n" className="text-score-orange">{t.never}</span>,

@@ -27,12 +27,15 @@ const server = createServer((req, res) => {
 });
 
 const mem = async () => (await (await fetch(`${APP}/api/health`)).json()).memoryMb;
-const audit = (url) =>
-  fetch(`${APP}/api/audit`, {
+// The endpoint streams one JSON line per step; the last one carries the report id or an error.
+const audit = async (url) => {
+  const res = await fetch(`${APP}/api/audit`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ url }),
   });
+  return { status: res.status, body: JSON.parse((await res.text()).trim().split("\n").at(-1)) };
+};
 
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 // public DNS name that resolves to 127.0.0.1 — assertPublicHost rejects a literal
@@ -47,9 +50,8 @@ try {
   }
 
   // 1. an oversized, element-dense page still produces a readable report
-  const res = await audit(target);
-  const body = await res.json();
-  assert.equal(res.status, 200, `audit failed: ${res.status} ${JSON.stringify(body)}`);
+  const { status, body } = await audit(target);
+  assert.ok(status === 200 && body.id, `audit failed: ${status} ${JSON.stringify(body)}`);
   const html = await (await fetch(`${APP}/en/report/${body.id}`)).text();
   assert.match(html, /Obese|localtest\.me/, "report page did not render the audited site");
 

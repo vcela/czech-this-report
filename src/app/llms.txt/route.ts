@@ -13,13 +13,14 @@ export function GET(): Response {
     ``,
     `> ${en.home.metaDescription}`,
     ``,
-    en.home.pillarsTitle + ":",
+    "What it checks:",
     ...(["ai", "seo", "a11y"] as const).map(
-      (k) => `- ${en.home.pillars[k].title}: ${en.home.pillars[k].text}`
+      (k) => `- ${en.home.areas[k].title}: ${en.home.areas[k].text}`
     ),
     ``,
     `## Pages`,
     `- [New audit](${SITE_URL}/en): ${en.home.heroSubtitle}`,
+    `- [${en.nav.monitoring}](${SITE_URL}/en/monitoring): ${en.home.monitoringText}`,
     `- [${en.nav.methodology}](${SITE_URL}/en/methodology): how every check is measured and scored.`,
     `- [${en.nav.about}](${SITE_URL}/en/about): who builds this and how to get in touch.`,
     ``,
@@ -28,7 +29,7 @@ export function GET(): Response {
     ``,
     `## Notes`,
     `- Czech translations of every page live under /cs instead of /en.`,
-    `- Individual audit reports (/en/report/…, /cs/report/…) are private by link and excluded in robots.txt.`,
+    `- Individual audit reports (/en/report/…, /en/r/…) are private by link and excluded in robots.txt.`,
     ``,
   ].join("\n");
 

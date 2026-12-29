@@ -3,13 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
+import { PSI_CHECKS } from "@/lib/audit/applyPsi";
+import { clientDict } from "@/lib/i18n/clients";
 import { getUser, requireUser } from "@/lib/auth";
 import { AUDIT_INTERVAL_DAYS, getSite, siteHistory } from "@/lib/sites";
 import { CATALOG } from "@/lib/audit/catalog";
 import type { Report } from "@/lib/audit/types";
 import { auditSiteAction } from "../../../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
-import { bandOf } from "@/components/report/ScoreGauge";
+import { bandOf } from "@/components/report/Dial";
 
 export const dynamic = "force-dynamic";
 
@@ -37,15 +39,18 @@ function Sparkline({ history }: { history: Report[] }) {
   const step = w / (pts.length - 1);
   const line = pts.map((r, i) => `${Math.round(i * step)},${Math.round(h - (r.overall / 100) * h)}`).join(" ");
   return (
-    <svg viewBox={`-4 -4 ${w + 8} ${h + 8}`} className="w-full h-20 mb-4" aria-hidden="true">
-      <polyline fill="none" stroke="var(--accent)" strokeWidth="2.5" points={line} />
+    <svg viewBox={`-4 -4 ${w + 8} ${h + 8}`} preserveAspectRatio="none" className="mb-4 h-24 w-full" aria-hidden="true">
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" points={line} />
     </svg>
   );
 }
 
 function Changes({ latest, prev, locale, t }: { latest: Report; prev: Report; locale: Locale; t: ReturnType<typeof getDict>["account"] }) {
-  const now = new Set(latest.findings.map((f) => f.checkId));
-  const before = new Set(prev.findings.map((f) => f.checkId));
+  // When only one of the two had the speed test, its findings would look fixed or new without any change on the site.
+  const same = latest.perf.source === prev.perf.source;
+  const ids = (r: Report) => new Set(r.findings.map((f) => f.checkId).filter((id) => same || !PSI_CHECKS.has(id)));
+  const now = ids(latest);
+  const before = ids(prev);
   const fixed = [...before].filter((id) => !now.has(id));
   const added = [...now].filter((id) => !before.has(id));
   const title = (id: string) => CATALOG[id]?.title[locale] ?? id;
@@ -98,7 +103,7 @@ export default async function SitePage(props: Props) {
       <input type="hidden" name="siteId" value={site.id} />
     </>
   );
-  const card = "rounded-xl border border-border bg-surface p-5 sm:p-6 mb-8";
+  const card = "sheet p-5 sm:p-6 mb-8";
 
   return (
     <div>
@@ -109,6 +114,9 @@ export default async function SitePage(props: Props) {
             {t.runAudit}
           </SubmitButton>
         </form>
+        <Link href={`/${locale}/dashboard/clients?url=${encodeURIComponent(site.url)}`} className="btn">
+          {clientDict(locale).admin.fromSite}
+        </Link>
         {site.verified_at && (
           <p className="text-sm text-muted">
             {t.nextAudit}:{" "}
@@ -122,19 +130,19 @@ export default async function SitePage(props: Props) {
 
       {history.length >= 2 && (
         <section className={card} aria-labelledby="changes-h">
-          <h2 id="changes-h" className="text-xl font-semibold mb-4">{t.changesTitle}</h2>
+          <h2 id="changes-h" className="text-xl font-bold mb-4">{t.changesTitle}</h2>
           <Changes latest={history[0]} prev={history[1]} locale={locale} t={t} />
         </section>
       )}
 
       <section className={card} aria-labelledby="history-h">
-        <h2 id="history-h" className="text-xl font-semibold mb-4">{t.historyTitle}</h2>
+        <h2 id="history-h" className="text-xl font-bold mb-4">{t.historyTitle}</h2>
         {history.length === 0 ? (
           <p className="text-muted">{t.historyEmpty}</p>
         ) : (
           <>
             <Sparkline history={history} />
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-muted text-left">
                   <tr>

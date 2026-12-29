@@ -52,18 +52,24 @@ src/lib/audit/
   safeFetch.ts   refuses connections to private addresses (SSRF guard)
   catalog.ts     every check: bilingual copy, impact/effort, role, WCAG mapping
   checks/        seo.ts · ai.ts · a11y.ts (axe-core in jsdom + static checks)
-  psi.ts         PageSpeed Insights with honest "basic measurements" fallback
+  psi.ts         PageSpeed Insights (speed, contrast, target size, phone preview)
+  applyPsi.ts    merges those results into a report that is already open
   score.ts       priority = impact×3 + (3−effort); pillar score = 100 − penalties
-  run.ts         orchestrator (all fetches + PSI run in parallel)
-src/lib/db.ts    SQLite: reports (unique 10-char ids), leads
+  run.ts         our own checks; runs in a child process (isolate.ts, worker.ts)
+src/lib/startAudit.ts   one audit in two halves: report in seconds, PageSpeed later
+src/lib/db.ts    SQLite: schema, reports, leads
+src/lib/clientReports.ts  private reports for clients and their answers
+src/lib/usage.ts anonymous usage counts of the tool
 src/app/api/     audit + contact endpoints (rate-limited, honeypot)
-src/app/[locale] en/cs routes: home, report/[id], methodology, guides, about
+src/app/[locale] en/cs routes: home, report/[id], r/[token] (client report),
+                 monitoring (product page + waitlist), methodology, guides, about,
+                 dashboard (sites, clients, inbox, usage, credits)
 src/proxy.ts     locale redirect (Accept-Language aware), Content-Security-Policy
 ```
 
 Key design rules (from `plan.md`):
 
-- **Prioritization over length** — a single cross-pillar findings list; "Fix these first" caps at 5 items.
+- **Prioritization over length** — one cross-pillar findings list in three groups by urgency, no finding shown twice.
 - **Measured vs. estimated** — every metric labelled; no fabricated numbers (no fake AI-mention score, no invented performance score when PSI is down).
 - **Accessibility honesty** — automated checks cover ~30–50 % of WCAG; the report ships a manual checklist and calls its conformance line an estimate.
 - **Every finding names a responsible role** — developer, hosting/DevOps, designer, copywriter, SEO specialist.

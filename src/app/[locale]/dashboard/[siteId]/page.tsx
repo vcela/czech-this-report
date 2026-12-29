@@ -12,7 +12,7 @@ import { recPrompt } from "@/lib/recPrompt";
 import { CopyButton } from "@/components/account/CopyButton";
 import { campaignCostAction } from "../../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
-import { Hidden, Metric, Table, fill } from "@/components/account/Ui";
+import { Hidden, Metric, Table, fill, DayBars, METRICS, Periods } from "@/components/account/Ui";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ function Delta({ curr, prev, t }: { curr: number; prev: number; t: T }) {
   const color = d > 0 ? "text-score-green" : d < 0 ? "text-score-red" : "text-muted";
   return (
     <span className={color}>
-      {d > 0 ? "▲ +" : d < 0 ? "▼ " : "±"}
+      {d > 0 ? "+" : d < 0 ? "" : "±"}
       {d} % <span className="text-muted">{t.vsPrevious}</span>
     </span>
   );
@@ -50,28 +50,12 @@ function Delta({ curr, prev, t }: { curr: number; prev: number; t: T }) {
 function Bars({ stats, t, locale }: { stats: Stats; t: T; locale: Locale }) {
   const byDay = new Map(stats.daily.map((d) => [d.day, d.visitors]));
   const days = stats.days.map((day) => ({ day, n: byDay.get(day) ?? 0 }));
-  const max = Math.max(1, ...days.map((d) => d.n));
-  const w = 800;
-  const h = 140;
-  const bw = w / days.length;
-  const fmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" });
   return (
-    <figure className="rounded-xl bg-surface border border-border p-4 mb-8">
-      <figcaption className="text-sm text-muted mb-3">{t.chartTitle}</figcaption>
-      <svg viewBox={`0 0 ${w} ${h + 18}`} className="w-full h-40" role="img" aria-label={t.chartDesc}>
-        {days.map((d, i) => {
-          const bh = (d.n / max) * h;
-          return (
-            <rect key={d.day} x={i * bw + bw * 0.15} y={h - bh} width={bw * 0.7} height={Math.max(bh, d.n ? 1 : 0)} fill="var(--accent)" rx={Math.min(3, bw * 0.2)}>
-              <title>{`${fmt.format(new Date(d.day))}: ${d.n}`}</title>
-            </rect>
-          );
-        })}
-        <text x="0" y={h + 14} fontSize="11" fill="var(--muted)">{fmt.format(new Date(days[0].day))}</text>
-        <text x={w} y={h + 14} fontSize="11" fill="var(--muted)" textAnchor="end">{fmt.format(new Date(days[days.length - 1].day))}</text>
-        <text x={w} y="10" fontSize="11" fill="var(--muted)" textAnchor="end">{max}</text>
-      </svg>
-    </figure>
+    <section className="sheet mb-8 p-6">
+      <h2 className="font-bold">{t.chartTitle}</h2>
+      <p className="sr-only">{t.chartDesc}</p>
+      <DayBars days={days} locale={locale} />
+    </section>
   );
 }
 
@@ -103,7 +87,7 @@ export default async function OverviewPage(props: Props) {
   const toneCls = { fix: "text-score-red", idea: "text-accent", setup: "text-score-orange" };
 
   const recBox = (
-    <section aria-labelledby="recs-h" className="rounded-xl border border-accent/40 bg-surface p-5 mb-8">
+    <section aria-labelledby="recs-h" className="sheet p-5 mb-8">
       <h2 id="recs-h" className="text-lg font-semibold mb-3">{r.title}</h2>
       {recs.length === 0 ? (
         <p className="text-muted">{r.empty}</p>
@@ -111,11 +95,11 @@ export default async function OverviewPage(props: Props) {
         <ul className="divide-y divide-border">
           {recs.map((x, i) => (
             <li key={x.key} className="flex flex-wrap items-start gap-x-4 gap-y-1 py-2.5">
-              <span className={`text-xs font-semibold uppercase tracking-wide w-24 shrink-0 pt-0.5 ${toneCls[x.tone]}`}>{r.tones[x.tone]}</span>
+              <span className={`text-sm font-semibold w-24 shrink-0 pt-0.5 ${toneCls[x.tone]}`}>{r.tones[x.tone]}</span>
               <span className="flex-1 min-w-60">{fill(r[x.key], Object.fromEntries(Object.entries(x.params).map(([k, v]) => [k, typeof v === "number" ? num.format(v) : v])))}</span>
               <span className="flex flex-wrap items-center gap-3">
                 {prompts[i] && <CopyButton small text={prompts[i]!} label={r.prompt} copied={r.promptCopied} />}
-                <Link href={base + x.tab} className="text-sm text-accent hover:underline">{r.open} →</Link>
+                <Link href={base + x.tab} className="text-sm text-accent hover:underline">{r.open}</Link>
               </span>
             </li>
           ))}
@@ -128,10 +112,10 @@ export default async function OverviewPage(props: Props) {
     return (
       <div>
         {recBox}
-        <div className="rounded-xl border border-border bg-surface p-6">
+        <div className="sheet p-6">
           <h2 className="text-xl font-semibold mb-2">{t.noDataTitle}</h2>
           <p className="text-muted mb-5">{t.noDataText}</p>
-          <Link href={`${base}/setup`} className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong">
+          <Link href={`${base}/setup`} className="btn btn-main">
             {t.noDataCta}
           </Link>
         </div>
@@ -159,23 +143,10 @@ export default async function OverviewPage(props: Props) {
 
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <p className="text-lg max-w-2xl">{summary}</p>
-        <nav aria-label={t.rangeLabel} className="flex gap-1">
-          {RANGES.map((x) => (
-            <Link
-              key={x}
-              href={`${base}?range=${x}`}
-              aria-current={x === range ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 text-sm border transition-colors ${
-                x === range ? "border-accent text-accent font-semibold" : "border-border text-muted hover:text-foreground"
-              }`}
-            >
-              {t.ranges[x]}
-            </Link>
-          ))}
-        </nav>
+        <Periods label={t.rangeLabel} items={RANGES.map((x) => ({ href: `${base}?range=${x}`, label: t.ranges[x], current: x === range }))} />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+      <div className={METRICS}>
         <Metric label={t.visitors} value={num.format(c.visitors)} help={t.visitorsHelp} extra={<Delta curr={c.visitors} prev={p.visitors} t={t} />} />
         <Metric label={t.visits} value={num.format(c.visits)} help={t.visitsHelp} extra={<Delta curr={c.visits} prev={p.visits} t={t} />} />
         <Metric label={t.pageviews} value={num.format(c.pageviews)} help={t.pageviewsHelp} extra={<Delta curr={c.pageviews} prev={p.pageviews} t={t} />} />
@@ -200,7 +171,7 @@ export default async function OverviewPage(props: Props) {
           rows={stats.sources.map((s) => [
             <span key="s">
               {sourceName(s.kind, s.label)}
-              {s.label && <span className="block text-xs text-muted">{t.kinds[s.kind]}</span>}
+              {s.label && <span className="block text-sm text-muted">{t.kinds[s.kind]}</span>}
             </span>,
             num.format(s.visits),
             num.format(s.conversions),
@@ -220,7 +191,7 @@ export default async function OverviewPage(props: Props) {
             <span key="q">
               {x.query}
               {x.noResults > 0 && (
-                <span className="block text-xs text-score-orange">{t.noResults.replace("{n}", String(x.noResults))}</span>
+                <span className="block text-sm text-score-orange">{t.noResults.replace("{n}", String(x.noResults))}</span>
               )}
             </span>,
             num.format(x.count),
@@ -252,7 +223,7 @@ export default async function OverviewPage(props: Props) {
           rows={campaigns.map((x) => [
             <span key="n">
               {x.campaign}
-              {x.revenue > 0 && <span className="block text-xs text-muted">{t.revenue}: {czk.format(x.revenue)}</span>}
+              {x.revenue > 0 && <span className="block text-sm text-muted">{t.revenue}: {czk.format(x.revenue)}</span>}
             </span>,
             num.format(x.visits),
             num.format(x.conversions),
@@ -271,7 +242,7 @@ export default async function OverviewPage(props: Props) {
             </form>,
             x.cost && x.conversions ? czk.format(x.cost / x.conversions) : "—",
           ])}
-          footer={campaigns.length ? <p className="text-xs text-muted mt-3">{t.costNote}</p> : null}
+          footer={campaigns.length ? <p className="text-sm text-muted mt-3">{t.costNote}</p> : null}
         />
       </div>
 

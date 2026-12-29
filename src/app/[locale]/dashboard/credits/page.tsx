@@ -49,13 +49,13 @@ function Ring({ value, max, tone }: { value: number; max: number; tone: string }
 
 function Tile({ icon, label, children, sub, delay = 0 }: { icon: React.ReactNode; label: string; children: React.ReactNode; sub?: React.ReactNode; delay?: number }) {
   return (
-    <div className="anim-rise rounded-xl border border-border bg-surface p-4" style={{ animationDelay: `${delay}ms` }}>
+    <div className="anim-rise sheet p-4" style={{ animationDelay: `${delay}ms` }}>
       <p className="flex items-center gap-2 text-sm text-muted">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-2 text-accent">{icon}</span>
         {label}
       </p>
       <p className="text-2xl font-bold mt-2">{children}</p>
-      {sub && <p className="text-xs text-muted mt-1">{sub}</p>}
+      {sub && <p className="text-sm text-muted mt-1">{sub}</p>}
     </div>
   );
 }
@@ -115,7 +115,7 @@ export default async function CreditsPage(props: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <Link href={`/${locale}/dashboard`} className="text-sm text-muted hover:text-foreground">
-        ← {dict.account.back}
+        {dict.account.back}
       </Link>
       <h1 className="text-3xl font-bold mt-3 mb-2 flex items-center gap-3">
         <span className="anim-float inline-flex text-accent">
@@ -129,7 +129,7 @@ export default async function CreditsPage(props: Props) {
       )}
 
       {/* ---------- Balance ---------- */}
-      <section aria-labelledby="bal-h" className="grid lg:grid-cols-[auto_1fr] gap-6 items-center rounded-2xl border border-border bg-surface p-6 mb-8">
+      <section aria-labelledby="bal-h" className="grid lg:grid-cols-[auto_1fr] gap-6 items-center sheet p-6 mb-8">
         <h2 id="bal-h" className="sr-only">{t.title}</h2>
         <div className="relative mx-auto">
           <Ring value={o.remaining} max={o.allowance} tone={tone} />
@@ -138,12 +138,12 @@ export default async function CreditsPage(props: Props) {
               <CountUp to={o.remaining} locale={locale} />
             </span>
             <span className="text-sm text-muted">{t.remaining}</span>
-            <span className="text-xs text-muted">{fill(t.of, { n: num.format(o.allowance) })}</span>
+            <span className="text-sm text-muted">{fill(t.of, { n: num.format(o.allowance) })}</span>
           </div>
         </div>
         <div>
           <p className="font-semibold text-lg mb-4" style={{ color: tone }}>
-            {statusKey === "ok" ? "●" : "▲"} {t.status[statusKey]}
+            {t.status[statusKey]}
           </p>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <Tile icon={<ChartIcon className="h-4 w-4" />} label={t.used} delay={0}>
@@ -164,14 +164,14 @@ export default async function CreditsPage(props: Props) {
               {num.format(forecast)} <span className="text-base font-normal text-muted">/ {num.format(o.allowance)}</span>
             </Tile>
           </div>
-          <p className="text-xs text-muted mt-3">{t.allowanceNote}</p>
+          <p className="text-sm text-muted mt-3">{t.allowanceNote}</p>
         </div>
       </section>
 
       {/* ---------- Where it went + charts ---------- */}
       <div className="grid lg:grid-cols-2 gap-6 mb-8">
-        <section aria-labelledby="kind-h" className="rounded-2xl border border-border bg-surface p-6">
-          <h2 id="kind-h" className="text-lg font-semibold mb-4">{t.byKindTitle}</h2>
+        <section aria-labelledby="kind-h" className="sheet p-6">
+          <h2 id="kind-h" className="text-lg font-bold mb-4">{t.byKindTitle}</h2>
           {o.byKind.length === 0 ? (
             <p className="text-muted">{t.byKindEmpty}</p>
           ) : (
@@ -198,14 +198,14 @@ export default async function CreditsPage(props: Props) {
           )}
         </section>
 
-        <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-surface p-6">
-          <h2 id="daily-h" className="text-lg font-semibold mb-4">{t.dailyTitle}</h2>
+        <section aria-labelledby="daily-h" className="sheet p-6">
+          <h2 id="daily-h" className="text-lg font-bold mb-4">{t.dailyTitle}</h2>
           <Columns
             data={o.daily.map((d) => ({ key: d.day, label: dayFmt.format(new Date(d.day)), value: d.credits }))}
             label={credits}
             desc={t.chartDesc}
           />
-          <div className="flex justify-between text-xs text-muted mt-1">
+          <div className="flex justify-between text-sm text-muted mt-1">
             <span>{o.daily[0] && dayFmt.format(new Date(o.daily[0].day))}</span>
             <span>{o.daily.length > 0 && dayFmt.format(new Date(o.daily[o.daily.length - 1].day))}</span>
           </div>
@@ -215,7 +215,7 @@ export default async function CreditsPage(props: Props) {
             label={credits}
             desc={t.chartDesc}
           />
-          <div className="grid text-xs text-muted mt-1" style={{ gridTemplateColumns: `repeat(${o.months.length}, 1fr)` }}>
+          <div className="grid text-sm text-muted mt-1" style={{ gridTemplateColumns: `repeat(${o.months.length}, 1fr)` }}>
             {o.months.map((m) => (
               <span key={m.month} className="text-center">{monthFmt.format(new Date(`${m.month}-01`))}</span>
             ))}
@@ -225,25 +225,25 @@ export default async function CreditsPage(props: Props) {
 
       {/* ---------- Price list ---------- */}
       <section aria-labelledby="price-h" className="mb-8">
-        <h2 id="price-h" className="text-lg font-semibold mb-4">{t.priceTitle}</h2>
+        <h2 id="price-h" className="text-lg font-bold mb-4">{t.priceTitle}</h2>
         <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {(Object.keys(PRICES) as CreditKind[]).map((k, i) => {
             const Icon = KIND_ICON[k];
             return (
-              <li key={k} className="anim-rise rounded-2xl border border-border bg-surface p-5 flex flex-col" style={{ animationDelay: `${i * 70}ms` }}>
+              <li key={k} className="anim-rise sheet p-5 flex flex-col" style={{ animationDelay: `${i * 70}ms` }}>
                 <div className="flex items-start justify-between mb-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-2 text-accent">
                     <Icon className="h-6 w-6" />
                   </span>
                   <span className="text-right">
                     <span className="block text-2xl font-bold">{PRICES[k]}</span>
-                    <span className="block text-xs text-muted">{unitFor(PRICES[k])} · {t.perAction}</span>
+                    <span className="block text-sm text-muted">{unitFor(PRICES[k])} · {t.perAction}</span>
                   </span>
                 </div>
                 <p className="font-semibold">{t.kinds[k].name}</p>
                 <p className="text-sm text-muted mt-1 flex-1">{t.kinds[k].desc}</p>
                 {t.kinds[k].auto && (
-                  <p className="text-xs text-accent mt-3 flex items-center gap-1.5">
+                  <p className="text-sm text-accent mt-3 flex items-center gap-1.5">
                     <RefreshIcon className="h-3.5 w-3.5" />
                     {t.kinds[k].auto}
                   </p>
@@ -256,7 +256,7 @@ export default async function CreditsPage(props: Props) {
 
       {/* ---------- Automatic charges + measured usage ---------- */}
       <div className="grid lg:grid-cols-[3fr_2fr] gap-6 mb-8">
-        <section aria-labelledby="sch-h" className="rounded-2xl border border-border bg-surface p-6">
+        <section aria-labelledby="sch-h" className="sheet p-6">
           <h2 id="sch-h" className="text-lg font-semibold mb-4 flex items-center gap-2">
             <CalendarIcon className="h-5 w-5 text-accent" />
             {t.scheduleTitle}
@@ -279,9 +279,9 @@ export default async function CreditsPage(props: Props) {
           )}
         </section>
 
-        <section aria-labelledby="tok-h" className="rounded-2xl border border-border bg-surface p-6">
+        <section aria-labelledby="tok-h" className="sheet p-6">
           <h2 id="tok-h" className="text-lg font-semibold mb-1">{t.tokensTitle}</h2>
-          <p className="text-xs text-muted mb-4">{t.tokensHelp}</p>
+          <p className="text-sm text-muted mb-4">{t.tokensHelp}</p>
           <dl className="space-y-3">
             {[
               { icon: <ChartIcon className="h-4 w-4" />, label: t.inputTokens, value: o.tokens.input },
@@ -303,12 +303,12 @@ export default async function CreditsPage(props: Props) {
       </div>
 
       {/* ---------- Recent charges ---------- */}
-      <section aria-labelledby="rec-h" className="rounded-2xl border border-border bg-surface p-6">
-        <h2 id="rec-h" className="text-lg font-semibold mb-4">{t.recentTitle}</h2>
+      <section aria-labelledby="rec-h" className="sheet p-6">
+        <h2 id="rec-h" className="text-lg font-bold mb-4">{t.recentTitle}</h2>
         {o.recent.length === 0 ? (
           <p className="text-muted">{t.recentEmpty}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-muted text-left">
                 <tr>
@@ -331,7 +331,7 @@ export default async function CreditsPage(props: Props) {
                           {t.kinds[r.kind]?.name ?? r.kind}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 break-all">{r.host ?? "—"}</td>
+                      <td className="py-2 pr-3 wrap-anywhere">{r.host ?? "—"}</td>
                       <td className="py-2 pr-3 text-right whitespace-nowrap text-muted">
                         {num.format(r.input + r.output)}
                         {r.searches > 0 && <span className="ml-1">· <GlobeIcon className="inline h-3.5 w-3.5" /> {r.searches}</span>}

@@ -304,11 +304,11 @@ export async function removeCompetitorAction(fd: FormData) {
 }
 
 export async function auditCompetitorAction(fd: FormData) {
-  const { site, path } = await ownedSite(fd);
+  const { user, site, path } = await ownedSite(fd);
   if (!auditSlotFree()) redirect(`${path}/ai?msg=busy#competitors`);
   let msg = "compare-ok";
   try {
-    await auditCompetitor(site.id, String(fd.get("domain") ?? ""));
+    await auditCompetitor(user.id, site.id, String(fd.get("domain") ?? ""));
   } catch (e) {
     console.error("Competitor audit failed", e);
     msg = "compare-error";

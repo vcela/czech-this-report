@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveLead } from "@/lib/db";
 import { sendContactLeadEmail } from "@/lib/mail";
+import { logUse } from "@/lib/usage";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
 
   try {
     saveLead({ reportId, name, email, message });
+    logUse("lead");
   } catch (error) {
     console.error("Failed to save contact lead", error);
     return NextResponse.json({ error: "storage_error" }, { status: 500 });

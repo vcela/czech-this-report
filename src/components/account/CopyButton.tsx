@@ -1,35 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { track } from "../track";
+import { useCopy } from "../useCopy";
 
-export function CopyButton({ text, label, copied, small }: { text: string; label: string; copied: string; small?: boolean }) {
-  const [done, setDone] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Clipboard API blocked (e.g. insecure context): fall back to a selection copy.
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
-    setDone(true);
-    setTimeout(() => setDone(false), 2500);
-  }
+export function CopyButton({
+  text,
+  label,
+  copied,
+  small,
+  main,
+  event,
+}: {
+  text: string;
+  label: string;
+  copied: string;
+  small?: boolean;
+  main?: boolean;
+  event?: Parameters<typeof track>[0];
+}) {
+  const { copied: done, copy } = useCopy();
   return (
     <button
       type="button"
-      onClick={copy}
-      className={
-        small
-          ? "rounded-md border border-accent/60 px-2.5 py-1 text-sm text-accent hover:bg-accent hover:text-accent-contrast transition-colors"
-          : "rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong transition-colors"
-      }
+      onClick={() => {
+        void copy(text);
+        if (event) track(event);
+      }}
+      className={`btn ${main ? "btn-main" : ""} ${small ? "min-h-9! px-3! py-1! text-sm" : ""}`}
     >
-      <span aria-live="polite">{done ? `✓ ${copied}` : label}</span>
+      <span aria-live="polite">{done ? copied : label}</span>
     </button>
   );
 }

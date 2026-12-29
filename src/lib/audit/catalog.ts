@@ -48,8 +48,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Titulek stránky je příliš krátký nebo příliš dlouhý.",
     },
     why: {
-      en: "Google shows roughly the first 60 characters and cuts off the rest, so a long title loses its ending — often the part with your brand name. A very short one (like just “Home”) tells searchers nothing.",
-      cs: "Google zobrazí zhruba prvních 60 znaků a zbytek uřízne, takže dlouhý titulek přijde o konec — často o část s názvem vaší značky. Velmi krátký (třeba jen „Úvod“) zase lidem nic neřekne.",
+      en: "Google shows roughly the first 60 characters and cuts off the rest, so a long title loses its ending – often the part with your brand name. A very short one (like just “Home”) tells searchers nothing.",
+      cs: "Google zobrazí zhruba prvních 60 znaků a zbytek uřízne, takže dlouhý titulek přijde o konec – často o část s názvem vaší značky. Velmi krátký (třeba jen „Úvod“) zase lidem nic neřekne.",
     },
     fix: {
       en: "Rewrite the title to 30–60 characters. Put the most important words first and the brand name last.",
@@ -122,12 +122,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Web načítá sledování, ale v HTML není žádný nástroj pro souhlas s cookies.",
     },
     why: {
-      en: "Analytics and advertising scripts may only run in the EU after the visitor agrees. If nothing asks first, every visit is processed without a legal basis — the risk is a fine from the ÚOOÚ, not a lost ranking.",
-      cs: "Analytické a reklamní skripty smí v EU běžet až po souhlasu návštěvníka. Pokud se web nejdřív nezeptá, zpracovává každou návštěvu bez právního základu — hrozí pokuta od ÚOOÚ, ne ztráta pozic ve vyhledávání.",
+      en: "Analytics and advertising scripts may only run in the EU after the visitor agrees. If nothing asks first, every visit is processed without a legal basis – the risk is a fine from the ÚOOÚ, not a lost ranking.",
+      cs: "Analytické a reklamní skripty smí v EU běžet až po souhlasu návštěvníka. Pokud se web nejdřív nezeptá, zpracovává každou návštěvu bez právního základu – hrozí pokuta od ÚOOÚ, ne ztráta pozic ve vyhledávání.",
     },
     fix: {
-      en: "Add a consent banner that loads the tracking listed in the evidence only after the visitor agrees — reject must be as easy as accept, and nothing may run before the choice. Either use a CMP (Cookiebot, Usercentrics, CookieYes, Complianz for WordPress) or, if you manage tags in Google Tag Manager, set Google consent mode defaults to denied and fire the tags on the consent update.",
-      cs: "Přidejte lištu souhlasu, která sledování z důkazů spustí až po souhlasu — odmítnout musí být stejně snadné jako přijmout a před volbou nesmí běžet nic. Použijte buď CMP (Cookiebot, Usercentrics, CookieYes, pro WordPress Complianz), nebo pokud spravujete značky v Google Tag Manageru, nastavte výchozí stav Google consent mode na „denied“ a značky spouštějte až na aktualizaci souhlasu.",
+      en: "Add a consent banner that loads the tracking listed in the evidence only after the visitor agrees – reject must be as easy as accept, and nothing may run before the choice. Either use a CMP (Cookiebot, Usercentrics, CookieYes, Complianz for WordPress) or, if you manage tags in Google Tag Manager, set Google consent mode defaults to denied and fire the tags on the consent update.",
+      cs: "Přidejte lištu souhlasu, která sledování z důkazů spustí až po souhlasu – odmítnout musí být stejně snadné jako přijmout a před volbou nesmí běžet nic. Použijte buď CMP (Cookiebot, Usercentrics, CookieYes, pro WordPress Complianz), nebo pokud spravujete značky v Google Tag Manageru, nastavte výchozí stav Google consent mode na „denied“ a značky spouštějte až na aktualizaci souhlasu.",
     },
     passTitle: {
       en: "Either nothing that needs consent is loaded, or a consent tool is in place.",
@@ -148,12 +148,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Server nastavuje sledovací cookies dřív, než s nimi může kdokoli souhlasit.",
     },
     why: {
-      en: "A tracking cookie stored on the very first request cannot have consent behind it — the visitor has not seen the banner yet. This is the version of the problem that is trivial to prove in an inspection, because it happens in the HTTP response itself.",
-      cs: "Sledovací cookie uložená hned při prvním požadavku nemůže mít za sebou souhlas — návštěvník ještě lištu ani neviděl. Právě tuhle variantu problému lze při kontrole snadno doložit, protože se děje přímo v HTTP odpovědi.",
+      en: "A tracking cookie stored on the very first request cannot have consent behind it – the visitor has not seen the banner yet. This is the version of the problem that is trivial to prove in an inspection, because it happens in the HTTP response itself.",
+      cs: "Sledovací cookie uložená hned při prvním požadavku nemůže mít za sebou souhlas – návštěvník ještě lištu ani neviděl. Právě tuhle variantu problému lze při kontrole snadno doložit, protože se děje přímo v HTTP odpovědi.",
     },
     fix: {
-      en: "Set the cookies listed in the evidence only after the visitor has agreed: move them out of the initial response and behind the consent callback. Cookies that are strictly necessary to run the site (session, cart, security token) may stay — the ones listed here are analytics or advertising.",
-      cs: "Cookies z důkazů nastavujte až po souhlasu návštěvníka: přesuňte je z první odpovědi za callback souhlasu. Cookies nezbytně nutné pro provoz webu (session, košík, bezpečnostní token) zůstat mohou — ty vypsané zde jsou analytické nebo reklamní.",
+      en: "Set the cookies listed in the evidence only after the visitor has agreed: move them out of the initial response and behind the consent callback. Cookies that are strictly necessary to run the site (session, cart, security token) may stay – the ones listed here are analytics or advertising.",
+      cs: "Cookies z důkazů nastavujte až po souhlasu návštěvníka: přesuňte je z první odpovědi za callback souhlasu. Cookies nezbytně nutné pro provoz webu (session, košík, bezpečnostní token) zůstat mohou – ty vypsané zde jsou analytické nebo reklamní.",
     },
     passTitle: {
       en: "No tracking cookies are set before consent.",
@@ -172,12 +172,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Na stránce není odkaz na zásady ochrany osobních údajů.",
     },
     why: {
-      en: "Anyone whose data you process — a contact form, an order, analytics — has to be able to find out how, and the usual place people look is a footer link. Google's quality raters and comparison sites treat a missing privacy policy as a trust signal too.",
-      cs: "Každý, čí údaje zpracováváte — kontaktní formulář, objednávka, analytika — musí mít možnost zjistit jak, a lidé to hledají obvykle v patičce. Chybějící zásady navíc berou hodnotitelé kvality Googlu i srovnávače jako signál nedůvěryhodnosti.",
+      en: "Anyone whose data you process – a contact form, an order, analytics – has to be able to find out how, and the usual place people look is a footer link. Google's quality raters and comparison sites treat a missing privacy policy as a trust signal too.",
+      cs: "Každý, čí údaje zpracováváte – kontaktní formulář, objednávka, analytika – musí mít možnost zjistit jak, a lidé to hledají obvykle v patičce. Chybějící zásady navíc berou hodnotitelé kvality Googlu i srovnávače jako signál nedůvěryhodnosti.",
     },
     fix: {
       en: "Publish a privacy policy page describing what data you collect, why, for how long and who else sees it, and link it from the footer of every page. Czech sites usually name it “Zásady ochrany osobních údajů” or “Zpracování osobních údajů”.",
-      cs: "Zveřejněte stránku se zásadami ochrany osobních údajů — jaké údaje sbíráte, proč, jak dlouho a kdo další se k nim dostane — a odkazujte na ni z patičky každé stránky. Obvyklé názvy jsou „Zásady ochrany osobních údajů“ nebo „Zpracování osobních údajů“.",
+      cs: "Zveřejněte stránku se zásadami ochrany osobních údajů – jaké údaje sbíráte, proč, jak dlouho a kdo další se k nim dostane – a odkazujte na ni z patičky každé stránky. Obvyklé názvy jsou „Zásady ochrany osobních údajů“ nebo „Zpracování osobních údajů“.",
     },
     passTitle: {
       en: "The page links to a privacy policy.",
@@ -244,12 +244,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Nadpisy přeskakují úrovně (např. z H1 rovnou na H3).",
     },
     why: {
-      en: "Headings work like a table of contents. When levels are skipped, search engines understand the content structure worse and screen-reader users — who often navigate by headings — get lost.",
-      cs: "Nadpisy fungují jako obsah knihy. Když se úrovně přeskakují, vyhledávače hůř chápou strukturu obsahu a uživatelé odečítačů obrazovky — kteří se často pohybují právě po nadpisech — se ztrácejí.",
+      en: "Headings work like a table of contents. When levels are skipped, search engines understand the content structure worse and screen-reader users – who often navigate by headings – get lost.",
+      cs: "Nadpisy fungují jako obsah knihy. Když se úrovně přeskakují, vyhledávače hůř chápou strukturu obsahu a uživatelé odečítačů obrazovky – kteří se často pohybují právě po nadpisech – se ztrácejí.",
     },
     fix: {
-      en: "Reorder heading levels so they descend one step at a time (H1 → H2 → H3). Never pick a heading level just for its font size — style it with CSS instead.",
-      cs: "Srovnejte úrovně nadpisů tak, aby klesaly po jedné (H1 → H2 → H3). Úroveň nadpisu nikdy nevybírejte podle velikosti písma — tu upravte přes CSS.",
+      en: "Reorder heading levels so they descend one step at a time (H1 → H2 → H3). Never pick a heading level just for its font size – style it with CSS instead.",
+      cs: "Srovnejte úrovně nadpisů tak, aby klesaly po jedné (H1 → H2 → H3). Úroveň nadpisu nikdy nevybírejte podle velikosti písma – tu upravte přes CSS.",
     },
     passTitle: {
       en: "Heading levels descend in order.",
@@ -268,8 +268,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka říká vyhledávačům, aby ji neindexovaly (noindex).",
     },
     why: {
-      en: "A “noindex” instruction removes the page from Google entirely. If this is your homepage and it's not intentional, you are invisible in search — no ranking tweak will help until this is removed.",
-      cs: "Instrukce „noindex“ stránku úplně vyřadí z Googlu. Pokud jde o vaši úvodní stránku a není to záměr, jste ve vyhledávání neviditelní — žádná jiná optimalizace nepomůže, dokud ji neodstraníte.",
+      en: "A “noindex” instruction removes the page from Google entirely. If this is your homepage and it's not intentional, you are invisible in search – no ranking tweak will help until this is removed.",
+      cs: "Instrukce „noindex“ stránku úplně vyřadí z Googlu. Pokud jde o vaši úvodní stránku a není to záměr, jste ve vyhledávání neviditelní – žádná jiná optimalizace nepomůže, dokud ji neodstraníte.",
     },
     fix: {
       en: "Remove the noindex value from the robots meta tag (or the X-Robots-Tag HTTP header) unless you genuinely want this page hidden.",
@@ -356,7 +356,7 @@ export const CATALOG: Record<string, CheckDef> = {
     id: "seo-canonical-missing",
     pillar: "seo",
     roles: ["developer"],
-    impact: 2,
+    impact: 1,
     effort: 1,
     confidence: "measured",
     title: {
@@ -484,8 +484,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Chybí značky pro sdílení na sociálních sítích (Open Graph).",
     },
     why: {
-      en: "When someone shares your link on Facebook, LinkedIn or in a chat app, these tags control the preview image and text. Without them the share looks broken or empty — and gets far fewer clicks.",
-      cs: "Když někdo sdílí váš odkaz na Facebooku, LinkedInu nebo v chatu, tyto značky určují náhledový obrázek a text. Bez nich vypadá sdílení rozbitě nebo prázdně — a dostane výrazně méně kliknutí.",
+      en: "When someone shares your link on Facebook, LinkedIn or in a chat app, these tags control the preview image and text. Without them the share looks broken or empty – and gets far fewer clicks.",
+      cs: "Když někdo sdílí váš odkaz na Facebooku, LinkedInu nebo v chatu, tyto značky určují náhledový obrázek a text. Bez nich vypadá sdílení rozbitě nebo prázdně – a dostane výrazně méně kliknutí.",
     },
     fix: {
       en: "Add og:title, og:description and og:image meta tags. The image should be 1200×630 px and represent the page well.",
@@ -532,8 +532,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Server stránky nekomprimuje (gzip/brotli).",
     },
     why: {
-      en: "Compression typically shrinks a page to a quarter of its size, so it loads noticeably faster — especially on mobile data. Speed affects both visitor patience and Google ranking.",
-      cs: "Komprese stránku typicky zmenší na čtvrtinu, takže se načte znatelně rychleji — hlavně na mobilních datech. Rychlost ovlivňuje trpělivost návštěvníků i pořadí v Googlu.",
+      en: "Compression typically shrinks a page to a quarter of its size, so it loads noticeably faster – especially on mobile data. Speed affects both visitor patience and Google ranking.",
+      cs: "Komprese stránku typicky zmenší na čtvrtinu, takže se načte znatelně rychleji – hlavně na mobilních datech. Rychlost ovlivňuje trpělivost návštěvníků i pořadí v Googlu.",
     },
     fix: {
       en: "Enable gzip or brotli compression in the server or hosting configuration. Most hosts have a one-click switch for this.",
@@ -580,8 +580,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Rychlost načítání stránky je špatná (Core Web Vitals).",
     },
     why: {
-      en: "Core Web Vitals are Google's official speed and stability metrics — they directly influence ranking. Slow pages also lose visitors: even a 1-second delay measurably cuts conversions.",
-      cs: "Core Web Vitals jsou oficiální metriky rychlosti a stability od Googlu — přímo ovlivňují pořadí ve vyhledávání. Pomalé stránky navíc ztrácejí návštěvníky: i vteřina zpoždění měřitelně snižuje konverze.",
+      en: "Core Web Vitals are Google's official speed and stability metrics – they directly influence ranking. Slow pages also lose visitors: even a 1-second delay measurably cuts conversions.",
+      cs: "Core Web Vitals jsou oficiální metriky rychlosti a stability od Googlu – přímo ovlivňují pořadí ve vyhledávání. Pomalé stránky navíc ztrácejí návštěvníky: i vteřina zpoždění měřitelně snižuje konverze.",
     },
     fix: {
       en: "Optimize the largest image or element above the fold, defer non-critical scripts, and reserve space for images/ads to avoid layout jumps. Run PageSpeed Insights for a detailed breakdown.",
@@ -590,6 +590,30 @@ export const CATALOG: Record<string, CheckDef> = {
     passTitle: {
       en: "Page loading performance is good (Core Web Vitals).",
       cs: "Rychlost načítání stránky je dobrá (Core Web Vitals).",
+    },
+  },
+  "seo-cwv-improve": {
+    id: "seo-cwv-improve",
+    pillar: "seo",
+    roles: ["developer", "devops"],
+    impact: 2,
+    effort: 2,
+    confidence: "measured",
+    title: {
+      en: "The page could load faster.",
+      cs: "Stránka by se mohla načítat rychleji.",
+    },
+    why: {
+      en: "Speed is not bad, but it is not in the range Google calls good either. The difference shows most on cheaper phones and mobile data.",
+      cs: "Rychlost není špatná, ale nedosahuje na to, čemu Google říká dobrá. Nejvíc je to znát na levnějších telefonech a mobilních datech.",
+    },
+    fix: {
+      en: "Start with the value furthest from its limit in the evidence. A slow LCP usually means a large main image or a slow server, a high TBT too many scripts, a high CLS images and banners without reserved space.",
+      cs: "Začněte hodnotou, která je v důkazech nejdál od limitu. Pomalé LCP obvykle znamená velký hlavní obrázek nebo pomalý server, vysoké TBT příliš mnoho skriptů, vysoké CLS obrázky a bannery bez vyhrazeného místa.",
+    },
+    passTitle: {
+      en: "Loading speed is in the good range.",
+      cs: "Rychlost načítání je v dobrém pásmu.",
     },
   },
   "seo-html-too-large": {
@@ -628,8 +652,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka odkazuje na velmi málo dalších stránek webu.",
     },
     why: {
-      en: "Internal links are how visitors, Google and AI crawlers discover the rest of your site. A page with almost no internal links is a dead end — its authority doesn't flow anywhere.",
-      cs: "Interní odkazy jsou cesta, kterou návštěvníci, Google i AI roboti objevují zbytek vašeho webu. Stránka skoro bez interních odkazů je slepá ulička — její autorita nikam neteče.",
+      en: "Internal links are how visitors, Google and AI crawlers discover the rest of your site. A page with almost no internal links is a dead end – its authority doesn't flow anywhere.",
+      cs: "Interní odkazy jsou cesta, kterou návštěvníci, Google i AI roboti objevují zbytek vašeho webu. Stránka skoro bez interních odkazů je slepá ulička – její autorita nikam neteče.",
     },
     fix: {
       en: "Link naturally to related pages from the text (services, articles, contact). Aim for descriptive link text, not “click here”.",
@@ -652,27 +676,75 @@ export const CATALOG: Record<string, CheckDef> = {
     effort: 1,
     confidence: "measured",
     title: {
-      en: "robots.txt blocks AI assistants from reading the site.",
-      cs: "robots.txt blokuje AI asistentům čtení webu.",
+      en: "robots.txt keeps AI search engines out.",
+      cs: "robots.txt nepouští na web AI vyhledávače.",
     },
     why: {
-      en: "ChatGPT, Perplexity, Claude and Google's AI answers can only recommend and cite sites their crawlers may read. Blocking them means your competitors get mentioned in AI answers instead of you. (Blocking can be a legitimate choice — but it should be a conscious one.)",
-      cs: "ChatGPT, Perplexity, Claude i AI odpovědi Googlu mohou doporučovat a citovat jen weby, které jejich roboti smí číst. Když je zablokujete, AI bude v odpovědích zmiňovat konkurenci místo vás. (Blokace může být legitimní volba — ale měla by být vědomá.)",
+      en: "ChatGPT, Claude, Perplexity and Google can only recommend and cite pages their search robots may read. With them blocked, AI answers mention your competitors instead.",
+      cs: "ChatGPT, Claude, Perplexity i Google mohou doporučit a citovat jen stránky, které jejich vyhledávací roboti smí číst. Když je zablokujete, AI v odpovědích zmíní konkurenci místo vás.",
     },
     fix: {
-      en: "In robots.txt, allow the crawlers you want (GPTBot, ClaudeBot, PerplexityBot, Google-Extended) or remove the blanket Disallow rules that catch them. Decide bot-by-bot; this report lists the current status of each.",
-      cs: "V robots.txt povolte roboty, které chcete (GPTBot, ClaudeBot, PerplexityBot, Google-Extended), nebo odstraňte plošná pravidla Disallow, která je blokují. Rozhodněte se pro každého bota zvlášť; tento report ukazuje aktuální stav všech.",
+      en: "Remove the Disallow rules that catch the robots listed above, or add a group that allows them (User-agent: OAI-SearchBot, Allow: /). If you do not want your texts used for training, block only the training robots (GPTBot, ClaudeBot, Google-Extended, CCBot); that does not affect search.",
+      cs: "Odstraňte pravidla Disallow, která blokují roboty vypsané výše, nebo přidejte skupinu, která je povolí (User-agent: OAI-SearchBot, Allow: /). Pokud jen nechcete, aby se na vašich textech modely učily, zablokujte pouze tréninkové roboty (GPTBot, ClaudeBot, Google-Extended, CCBot). Na vyhledávání to nemá vliv.",
     },
     passTitle: {
-      en: "AI crawlers may read the site.",
-      cs: "AI roboti smí web číst.",
+      en: "AI search engines may read the page.",
+      cs: "AI vyhledávače smí stránku číst.",
+    },
+  },
+  "ai-training-blocked": {
+    id: "ai-training-blocked",
+    pillar: "ai",
+    roles: ["developer"],
+    impact: 1,
+    effort: 1,
+    confidence: "measured",
+    title: {
+      en: "Robots that collect data for AI training are blocked.",
+      cs: "Roboti, kteří sbírají data pro trénink AI, jsou zablokovaní.",
+    },
+    why: {
+      en: "This is a choice, not a mistake. The site can still appear in AI answers with live search, but future models will know less about your brand from your own pages.",
+      cs: "Je to volba, ne chyba. V odpovědích AI s živým vyhledáváním se web objevit může, budoucí modely ale budou o vaší značce z vlastních stránek vědět méně.",
+    },
+    fix: {
+      en: "If the block is intentional, leave it. If you want models to know your brand, allow the robots listed above in robots.txt.",
+      cs: "Pokud je blokace záměrná, nechte ji být. Pokud chcete, aby modely vaši značku znaly, povolte vypsané roboty v robots.txt.",
+    },
+    passTitle: {
+      en: "Robots that collect data for AI training may read the page.",
+      cs: "Roboti pro trénink AI smí stránku číst.",
+    },
+  },
+  "ai-js-rendered": {
+    id: "ai-js-rendered",
+    pillar: "ai",
+    roles: ["developer"],
+    impact: 3,
+    effort: 3,
+    confidence: "measured",
+    title: {
+      en: "The content appears only after JavaScript runs.",
+      cs: "Obsah se objeví až po spuštění JavaScriptu.",
+    },
+    why: {
+      en: "Most AI robots do not run JavaScript, so they see an almost empty page. Google does run it, but later and not always completely.",
+      cs: "Většina AI robotů JavaScript nespouští, takže vidí skoro prázdnou stránku. Google ho spouští, ale se zpožděním a ne vždy celý.",
+    },
+    fix: {
+      en: "Send the finished text in the HTML: turn on server rendering or static generation (Next.js, Nuxt, Astro), or prerender the main pages. Check the result with View page source (Ctrl+U).",
+      cs: "Posílejte hotový text už v HTML: zapněte vykreslování na serveru nebo statické generování (Next.js, Nuxt, Astro), případně předgenerujte hlavní stránky. Výsledek ověříte přes Zobrazit zdrojový kód (Ctrl+U).",
+    },
+    passTitle: {
+      en: "The text is already in the HTML, without waiting for JavaScript.",
+      cs: "Text je už v HTML, nečeká na JavaScript.",
     },
   },
   "ai-no-structured-data": {
     id: "ai-no-structured-data",
     pillar: "ai",
     roles: ["developer"],
-    impact: 3,
+    impact: 2,
     effort: 2,
     confidence: "measured",
     title: {
@@ -680,8 +752,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka nemá strukturovaná data (JSON-LD).",
     },
     why: {
-      en: "Structured data is a machine-readable label saying “this is a business, this is its address, these are its products”. Google uses it for rich results (stars, prices, FAQs) and AI systems use it to understand and cite you accurately.",
-      cs: "Strukturovaná data jsou strojově čitelný štítek: „tohle je firma, tohle její adresa, tohle její produkty“. Google z nich staví obohacené výsledky (hvězdičky, ceny, FAQ) a AI systémy díky nim chápou a citují váš web přesně.",
+      en: "Structured data is a machine-readable label saying “this is a business, this is its address, these are its products”. Google uses it for rich results (stars, prices, FAQs) and AI systems can use it to get facts about you right.",
+      cs: "Strukturovaná data jsou strojově čitelný štítek: „tohle je firma, tohle její adresa, tohle její produkty“. Google z nich staví obohacené výsledky (hvězdičky, ceny, FAQ) a AI systémům pomáhají mít o vás správná fakta.",
     },
     fix: {
       en: "Add a JSON-LD <script type=\"application/ld+json\"> block describing your organization or business (schema.org types Organization / LocalBusiness), plus types matching your content (Product, Article, FAQPage…).",
@@ -704,8 +776,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Některé bloky strukturovaných dat obsahují neplatný JSON.",
     },
     why: {
-      en: "A structured data block with a syntax error is ignored entirely — you carry its weight in the page without getting any benefit from Google or AI systems.",
-      cs: "Blok strukturovaných dat se syntaktickou chybou je ignorován celý — zatěžuje stránku, ale Google ani AI systémy z něj nic nezískají.",
+      en: "A structured data block with a syntax error is ignored entirely – you carry its weight in the page without getting any benefit from Google or AI systems.",
+      cs: "Blok strukturovaných dat se syntaktickou chybou je ignorován celý – zatěžuje stránku, ale Google ani AI systémy z něj nic nezískají.",
     },
     fix: {
       en: "Validate the JSON-LD blocks with Google's Rich Results Test or schema.org validator and fix the syntax errors listed in the evidence.",
@@ -752,8 +824,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Schéma organizace nemá odkazy sameAs na vaše další profily.",
     },
     why: {
-      en: "sameAs links (to LinkedIn, Facebook, a Wikipedia page, business registries…) let AI systems connect the dots between all mentions of your brand — which strengthens how confidently they talk about you.",
-      cs: "Odkazy sameAs (na LinkedIn, Facebook, Wikipedii, obchodní rejstříky…) umožňují AI systémům spojit si všechny zmínky o vaší značce dohromady — a mluvit o vás s větší jistotou.",
+      en: "sameAs links (to LinkedIn, Facebook, a Wikipedia page, business registries…) let AI systems connect the dots between all mentions of your brand – which strengthens how confidently they talk about you.",
+      cs: "Odkazy sameAs (na LinkedIn, Facebook, Wikipedii, obchodní rejstříky…) umožňují AI systémům spojit si všechny zmínky o vaší značce dohromady – a mluvit o vás s větší jistotou.",
     },
     fix: {
       en: "Add a sameAs array to the Organization schema listing your official profiles and directory listings.",
@@ -768,7 +840,7 @@ export const CATALOG: Record<string, CheckDef> = {
     id: "ai-faq-missing",
     pillar: "ai",
     roles: ["copywriter"],
-    impact: 2,
+    impact: 1,
     effort: 2,
     confidence: "measured",
     title: {
@@ -776,8 +848,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka nemá obsah ve formě otázek a odpovědí.",
     },
     why: {
-      en: "AI assistants answer questions — and they prefer to cite pages that already contain a clear question with a concise answer. FAQ sections are among the most-cited content formats in AI answers.",
-      cs: "AI asistenti odpovídají na otázky — a nejraději citují stránky, které už jasnou otázku se stručnou odpovědí obsahují. Sekce FAQ patří k nejcitovanějším formátům v AI odpovědích.",
+      en: "AI assistants answer questions – and they prefer to cite pages that already contain a clear question with a concise answer. It only makes sense where customers really ask something; a page without questions is not broken.",
+      cs: "AI asistenti odpovídají na otázky a rádi citují stránky, kde už jasná otázka se stručnou odpovědí je. Smysl to má jen tam, kde se zákazníci opravdu ptají. Stránka bez otázek není rozbitá.",
     },
     fix: {
       en: "Add an FAQ section answering the questions customers actually ask (price, delivery, how it works…). Use real question headings and answer each in 2–4 sentences; optionally mark it up with FAQPage schema.",
@@ -800,8 +872,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka má velmi málo textového obsahu.",
     },
     why: {
-      en: "Both Google and AI assistants can only recommend you for topics your site actually covers in text. A page with a few sentences gives them nothing to quote — no matter how good the design is.",
-      cs: "Google i AI asistenti vás mohou doporučit jen pro témata, která váš web skutečně textově pokrývá. Stránka s pár větami jim nedá co citovat — ať je design jakkoli pěkný.",
+      en: "Both Google and AI assistants can only recommend you for topics your site actually covers in text. A page with a few sentences gives them nothing to quote – no matter how good the design is.",
+      cs: "Google i AI asistenti vás mohou doporučit jen pro témata, která váš web skutečně textově pokrývá. Stránka s pár větami jim nedá co citovat – ať je design jakkoli pěkný.",
     },
     fix: {
       en: "Describe in plain text what you do, for whom, where and for how much. Aim for at least a few hundred words of genuinely useful content on key pages.",
@@ -848,8 +920,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka má slabé signály důvěryhodnosti (kdo za ní stojí, jak vás kontaktovat).",
     },
     why: {
-      en: "Google calls this E-E-A-T (experience, expertise, authoritativeness, trust). Both search and AI systems favour sites that clearly show who runs them, real contact details and an about page. Anonymous sites are cited less and ranked lower — especially for advice, health or money topics.",
-      cs: "Google tomu říká E-E-A-T (zkušenost, odbornost, autorita, důvěryhodnost). Vyhledávače i AI systémy upřednostňují weby, kde je jasné, kdo je provozuje, s reálnými kontakty a stránkou „o nás“. Anonymní weby se citují méně a řadí níž — zvlášť u rad, zdraví a peněz.",
+      en: "Google calls this E-E-A-T (experience, expertise, authoritativeness, trust). Both search and AI systems favour sites that clearly show who runs them, real contact details and an about page. Anonymous sites are cited less and ranked lower – especially for advice, health or money topics.",
+      cs: "Google tomu říká E-E-A-T (zkušenost, odbornost, autorita, důvěryhodnost). Vyhledávače i AI systémy upřednostňují weby, kde je jasné, kdo je provozuje, s reálnými kontakty a stránkou „o nás“. Anonymní weby se citují méně a řadí níž – zvlášť u rad, zdraví a peněz.",
     },
     fix: {
       en: "Add a visible link to an About page and a Contact page with a real address/phone/e-mail. On articles, name the author. Consistency with your Google Business Profile and registries strengthens the signal.",
@@ -872,12 +944,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Chybí soubor llms.txt (experimentální, nepovinný standard).",
     },
     why: {
-      en: "llms.txt is a proposed convention where a site offers AI systems a curated summary of its content. Honest framing: it is experimental and no major AI provider has committed to reading it. It can't hurt, may help later, but is NOT a ranking factor today — treat it as optional polish, not a required fix.",
-      cs: "llms.txt je navrhovaná konvence, kterou web nabízí AI systémům přehledné shrnutí svého obsahu. Poctivě řečeno: jde o experiment a žádný velký provozovatel AI se k jeho čtení nezavázal. Neuškodí, časem možná pomůže, ale dnes NENÍ faktorem viditelnosti — berte ho jako nepovinný detail, ne nutnou opravu.",
+      en: "llms.txt is a proposed convention where a site offers AI systems a curated summary of its content. Honest framing: it is experimental and no major AI provider has committed to reading it. It can't hurt, may help later, but is NOT a ranking factor today – treat it as optional polish, not a required fix.",
+      cs: "llms.txt je navrhovaná konvence, kterou web nabízí AI systémům přehledné shrnutí svého obsahu. Poctivě řečeno: jde o experiment a žádný velký provozovatel AI se k jeho čtení nezavázal. Neuškodí, časem možná pomůže, ale dnes NENÍ faktorem viditelnosti – berte ho jako nepovinný detail, ne nutnou opravu.",
     },
     fix: {
-      en: "Optionally create /llms.txt with a short markdown summary of your site and links to key pages. Low priority — do the other findings first.",
-      cs: "Volitelně vytvořte /llms.txt s krátkým markdown shrnutím webu a odkazy na klíčové stránky. Nízká priorita — nejdřív řešte ostatní nálezy.",
+      en: "Optionally create /llms.txt with a short markdown summary of your site and links to key pages. Low priority – do the other findings first.",
+      cs: "Volitelně vytvořte /llms.txt s krátkým markdown shrnutím webu a odkazy na klíčové stránky. Nízká priorita – nejdřív řešte ostatní nálezy.",
     },
     passTitle: {
       en: "The site provides an llms.txt file (experimental standard).",
@@ -901,8 +973,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka nedeklaruje svůj jazyk.",
     },
     why: {
-      en: "Screen readers pick their voice and pronunciation from the lang attribute. Without it, a Czech page may be read aloud with English pronunciation — effectively gibberish for a blind visitor. Search engines and translators rely on it too.",
-      cs: "Odečítače obrazovky podle atributu lang volí hlas a výslovnost. Bez něj může být česká stránka předčítána anglickou výslovností — pro nevidomého návštěvníka nesrozumitelný blábol. Spoléhají na něj i vyhledávače a překladače.",
+      en: "Screen readers pick their voice and pronunciation from the lang attribute. Without it, a Czech page may be read aloud with English pronunciation – effectively gibberish for a blind visitor. Search engines and translators rely on it too.",
+      cs: "Odečítače obrazovky podle atributu lang volí hlas a výslovnost. Bez něj může být česká stránka předčítána anglickou výslovností – pro nevidomého návštěvníka nesrozumitelný blábol. Spoléhají na něj i vyhledávače a překladače.",
     },
     fix: {
       en: "Add the language to the <html> tag, e.g. <html lang=\"en\"> or <html lang=\"cs\">.",
@@ -926,8 +998,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Obrázkům chybí textové alternativy (alt).",
     },
     why: {
-      en: "Blind and low-vision visitors “see” images through their alt text. Without it, a screen reader says just “image” — if the image is a button or carries information, that part of the site is unusable. Alt text also helps Google and AI understand your images.",
-      cs: "Nevidomí a slabozrací návštěvníci „vidí“ obrázky skrz jejich alt text. Bez něj odečítač řekne jen „obrázek“ — a pokud je obrázek tlačítkem nebo nese informaci, je tato část webu nepoužitelná. Alt texty navíc pomáhají Googlu i AI pochopit vaše obrázky.",
+      en: "Blind and low-vision visitors “see” images through their alt text. Without it, a screen reader says just “image” – if the image is a button or carries information, that part of the site is unusable. Alt text also helps Google and AI understand your images.",
+      cs: "Nevidomí a slabozrací návštěvníci „vidí“ obrázky skrz jejich alt text. Bez něj odečítač řekne jen „obrázek“ – a pokud je obrázek tlačítkem nebo nese informaci, je tato část webu nepoužitelná. Alt texty navíc pomáhají Googlu i AI pochopit vaše obrázky.",
     },
     fix: {
       en: "Add alt=\"…\" describing what the image shows or does (e.g. alt=\"Order form\" for a button). Purely decorative images get an empty alt=\"\".",
@@ -951,12 +1023,12 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Formulářová pole nemají popisky.",
     },
     why: {
-      en: "Without a proper label, a screen-reader user hears “edit text” with no clue whether the field wants a name, e-mail or phone. Unlabelled forms mean lost orders and enquiries from these visitors — and they're a legal requirement under the European Accessibility Act.",
-      cs: "Bez správného popisku slyší uživatel odečítače jen „editační pole“ a neví, jestli má zadat jméno, e-mail nebo telefon. Formuláře bez popisků znamenají ztracené objednávky a poptávky od těchto návštěvníků — a jsou i zákonným požadavkem podle evropského aktu o přístupnosti (EAA).",
+      en: "Without a proper label, a screen-reader user hears “edit text” with no clue whether the field wants a name, e-mail or phone. Unlabelled forms mean lost orders and enquiries from these visitors – and they're a legal requirement under the European Accessibility Act.",
+      cs: "Bez správného popisku slyší uživatel odečítače jen „editační pole“ a neví, jestli má zadat jméno, e-mail nebo telefon. Formuláře bez popisků znamenají ztracené objednávky a poptávky od těchto návštěvníků – a jsou i zákonným požadavkem podle evropského aktu o přístupnosti (EAA).",
     },
     fix: {
-      en: "Pair every field with a visible <label for=\"…\">. Placeholder text alone is not a label — it disappears while typing.",
-      cs: "Ke každému poli přidejte viditelný <label for=\"…\">. Samotný placeholder popiskem není — při psaní zmizí.",
+      en: "Pair every field with a visible <label for=\"…\">. Placeholder text alone is not a label – it disappears while typing.",
+      cs: "Ke každému poli přidejte viditelný <label for=\"…\">. Samotný placeholder popiskem není – při psaní zmizí.",
     },
     passTitle: {
       en: "Form fields have labels.",
@@ -976,8 +1048,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Některé odkazy nemají čitelný text.",
     },
     why: {
-      en: "Links that are just an icon or image with no text are announced as “link” — screen-reader users can't tell where they lead. Descriptive link text also helps SEO.",
-      cs: "Odkazy tvořené jen ikonou nebo obrázkem bez textu se hlásí jako „odkaz“ — uživatelé odečítačů nepoznají, kam vedou. Popisný text odkazů navíc pomáhá SEO.",
+      en: "Links that are just an icon or image with no text are announced as “link” – screen-reader users can't tell where they lead. Descriptive link text also helps SEO.",
+      cs: "Odkazy tvořené jen ikonou nebo obrázkem bez textu se hlásí jako „odkaz“ – uživatelé odečítačů nepoznají, kam vedou. Popisný text odkazů navíc pomáhá SEO.",
     },
     fix: {
       en: "Give every link visible text or an aria-label (e.g. aria-label=\"Our Facebook profile\" on a Facebook icon).",
@@ -1001,8 +1073,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Některá tlačítka nemají čitelný název.",
     },
     why: {
-      en: "A button announced only as “button” is a mystery box — a screen-reader user won't press “Submit order” if they can't tell it from “Delete”. This directly blocks purchases and enquiries.",
-      cs: "Tlačítko ohlášené jen jako „tlačítko“ je zavřená krabička — uživatel odečítače nezmáčkne „Odeslat objednávku“, když ho nerozezná od „Smazat“. Tohle přímo blokuje nákupy a poptávky.",
+      en: "A button announced only as “button” is a mystery box – a screen-reader user won't press “Submit order” if they can't tell it from “Delete”. This directly blocks purchases and enquiries.",
+      cs: "Tlačítko ohlášené jen jako „tlačítko“ je zavřená krabička – uživatel odečítače nezmáčkne „Odeslat objednávku“, když ho nerozezná od „Smazat“. Tohle přímo blokuje nákupy a poptávky.",
     },
     fix: {
       en: "Add visible text or aria-label to every button, including icon-only ones (menu, search, close).",
@@ -1026,8 +1098,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Stránka blokuje přibližování na mobilu.",
     },
     why: {
-      en: "With zoom disabled, visitors with weaker eyesight can't enlarge your phone number, prices or opening hours — they simply can't read them and leave. It's one of the most common and most damaging accessibility mistakes, and trivially easy to fix.",
-      cs: "Se zakázaným zoomem si návštěvníci s horším zrakem nemohou přiblížit váš telefon, ceny ani otevírací dobu — prostě je nepřečtou a odejdou. Je to jedna z nejčastějších a nejškodlivějších chyb přístupnosti, a přitom triviálně snadná na opravu.",
+      en: "With zoom disabled, visitors with weaker eyesight can't enlarge your phone number, prices or opening hours – they simply can't read them and leave. It's one of the most common and most damaging accessibility mistakes, and trivially easy to fix.",
+      cs: "Se zakázaným zoomem si návštěvníci s horším zrakem nemohou přiblížit váš telefon, ceny ani otevírací dobu – prostě je nepřečtou a odejdou. Je to jedna z nejčastějších a nejškodlivějších chyb přístupnosti, a přitom triviálně snadná na opravu.",
     },
     fix: {
       en: "Remove user-scalable=no and any maximum-scale below 2 from the viewport meta tag.",
@@ -1036,6 +1108,56 @@ export const CATALOG: Record<string, CheckDef> = {
     passTitle: {
       en: "The page allows zooming on mobile.",
       cs: "Stránka umožňuje přibližování na mobilu.",
+    },
+  },
+  "a11y-contrast": {
+    id: "a11y-contrast",
+    pillar: "a11y",
+    roles: ["designer", "developer"],
+    impact: 2,
+    effort: 1,
+    confidence: "measured",
+    wcag: { criterion: "1.4.3 Contrast (Minimum)", level: "AA" },
+    title: {
+      en: "Some text is too faint against its background.",
+      cs: "Některé texty mají slabý kontrast vůči pozadí.",
+    },
+    why: {
+      en: "People with weaker eyesight, and anyone looking at a phone in the sun, cannot read it. It is the most common accessibility failure on the web.",
+      cs: "Lidé se slabším zrakem, a na slunci s telefonem v ruce každý, je nepřečtou. Je to nejčastější chyba přístupnosti na webu.",
+    },
+    fix: {
+      en: "Darken the text or lighten the background of the elements listed above. Normal text needs a ratio of at least 4.5:1, large text 3:1.",
+      cs: "U vypsaných prvků ztmavte text nebo zesvětlete pozadí. Běžný text potřebuje poměr aspoň 4,5:1, velký text 3:1.",
+    },
+    passTitle: {
+      en: "Text contrast is sufficient (measured in a browser).",
+      cs: "Kontrast textů je dostatečný (změřeno v prohlížeči).",
+    },
+  },
+  "a11y-target-size": {
+    id: "a11y-target-size",
+    pillar: "a11y",
+    roles: ["designer", "developer"],
+    impact: 2,
+    effort: 2,
+    confidence: "measured",
+    wcag: { criterion: "2.5.8 Target Size (Minimum)", level: "AA" },
+    title: {
+      en: "Some buttons and links are too small to tap.",
+      cs: "Některá tlačítka a odkazy jsou moc malé na klepnutí.",
+    },
+    why: {
+      en: "On a phone, people hit the neighbouring link or nothing at all. It is hardest for those with shaky hands or larger fingers.",
+      cs: "Na telefonu se člověk trefí vedle nebo vůbec. Nejhorší je to pro lidi s třesem rukou nebo většími prsty.",
+    },
+    fix: {
+      en: "Give the elements listed above at least 24×24 px (44×44 is more comfortable) or more space around them. Padding is enough, the icon itself can stay small.",
+      cs: "Vypsaným prvkům dejte aspoň 24×24 px (pohodlnější je 44×44) nebo víc místa kolem. Stačí zvětšit vnitřní okraj, samotná ikona může zůstat malá.",
+    },
+    passTitle: {
+      en: "Buttons and links are large enough to tap (measured in a browser).",
+      cs: "Tlačítka a odkazy jsou dost velké na klepnutí (změřeno v prohlížeči).",
     },
   },
   "a11y-bypass": {
@@ -1076,8 +1198,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Atributy ARIA jsou použité chybně.",
     },
     why: {
-      en: "ARIA attributes tell assistive technologies what custom widgets do. Used wrongly, they actively mislead — a screen reader may announce a menu that can't be opened or hide content that should be read. Wrong ARIA is worse than no ARIA.",
-      cs: "Atributy ARIA říkají asistivním technologiím, co dělají vlastní ovládací prvky. Při chybném použití aktivně matou — odečítač může hlásit menu, které nejde otevřít, nebo skrýt obsah, který má být přečten. Špatné ARIA je horší než žádné.",
+      en: "ARIA attributes tell assistive technologies what custom widgets do. Used wrongly, they actively mislead – a screen reader may announce a menu that can't be opened or hide content that should be read. Wrong ARIA is worse than no ARIA.",
+      cs: "Atributy ARIA říkají asistivním technologiím, co dělají vlastní ovládací prvky. Při chybném použití aktivně matou – odečítač může hlásit menu, které nejde otevřít, nebo skrýt obsah, který má být přečten. Špatné ARIA je horší než žádné.",
     },
     fix: {
       en: "Fix the ARIA issues listed in the evidence (invalid values, missing required attributes, roles on wrong elements). Prefer native HTML elements (button, nav, details) over ARIA reimplementations.",
@@ -1101,8 +1223,8 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "Prvky používají kladné hodnoty tabindex.",
     },
     why: {
-      en: "Positive tabindex overrides the natural keyboard order, so pressing Tab jumps around the page unpredictably — confusing for keyboard and screen-reader users.",
-      cs: "Kladný tabindex přebíjí přirozené pořadí ovládání klávesnicí, takže tabulátor skáče po stránce nepředvídatelně — což mate uživatele klávesnice i odečítačů.",
+      en: "Positive tabindex overrides the natural keyboard order, so pressing Tab jumps around the page unpredictably – confusing for keyboard and screen-reader users.",
+      cs: "Kladný tabindex přebíjí přirozené pořadí ovládání klávesnicí, takže tabulátor skáče po stránce nepředvídatelně – což mate uživatele klávesnice i odečítačů.",
     },
     fix: {
       en: "Remove positive tabindex values and let the DOM order define the tab order (use tabindex=\"0\" or \"-1\" only where needed).",

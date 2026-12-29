@@ -7,7 +7,7 @@ import { getSite } from "@/lib/sites";
 import { HISTORY_DAYS, uptimeHistory, type CheckRow, type UptimeDay } from "@/lib/uptime";
 import { uptimeAction } from "../../../account-actions";
 import { SubmitButton } from "@/components/account/Forms";
-import { CARD, Hidden, Metric, UptimeBadge, fill, uptimeColor } from "@/components/account/Ui";
+import { CARD, Hidden, Metric, UptimeBadge, fill, uptimeColor, METRICS } from "@/components/account/Ui";
 
 export const dynamic = "force-dynamic";
 
@@ -83,11 +83,11 @@ export default async function UptimePage(props: Props) {
                 <>
                   <UptimeBadge site={site} t={u} locale={locale} />
                   {site.up_checked_at && (
-                    <span className="block text-xs text-muted mt-1">
+                    <span className="block text-sm text-muted mt-1">
                       {fill(u.lastCheck, { time: when(site.up_checked_at), detail: site.up_detail ?? "" })}
                     </span>
                   )}
-                  <span className="block text-xs text-muted mt-1">{fill(u.emailTo, { email: user.email })}</span>
+                  <span className="block text-sm text-muted mt-1">{fill(u.emailTo, { email: user.email })}</span>
                 </>
               )}
             </p>
@@ -104,11 +104,12 @@ export default async function UptimePage(props: Props) {
         <p className="text-muted">{u.noData}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-            <Metric label={u.windows.d1} value={show(h.pct.d1)} help={u.shareHelp} />
-            <Metric label={u.windows.d7} value={show(h.pct.d7)} help={u.shareHelp} />
-            <Metric label={u.windows.d30} value={show(h.pct.d30)} help={u.shareHelp} />
-            <Metric label={u.windows.d90} value={show(h.pct.d90)} help={u.shareHelp} />
+          <div className={METRICS}>
+            <Metric label={u.windows.d1} value={show(h.pct.d1)} />
+            <Metric label={u.windows.d7} value={show(h.pct.d7)} />
+            <Metric label={u.windows.d30} value={show(h.pct.d30)} />
+            <Metric label={u.windows.d90} value={show(h.pct.d90)} />
+            <p className="text-sm text-muted sm:col-span-full">{u.shareHelp}</p>
           </div>
 
           <section aria-labelledby="days-h" className={CARD}>
@@ -126,7 +127,7 @@ export default async function UptimePage(props: Props) {
                   : `${day(d.day)}: ${pct.format(d.pct)} · ${fill(u.dayChecks, { n: d.checks })}${d.avgMs !== null ? ` · ${d.avgMs} ms` : ""}`
               }
             />
-            <div className="flex justify-between text-xs text-muted mt-1">
+            <div className="flex justify-between text-sm text-muted mt-1">
               <span>{day(h.days[0].day)}</span>
               <span>{day(h.days[h.days.length - 1].day)}</span>
             </div>
@@ -143,11 +144,11 @@ export default async function UptimePage(props: Props) {
       )}
 
       <section aria-labelledby="inc-h" className={CARD}>
-        <h2 id="inc-h" className="font-semibold mb-4">{u.incidentsTitle}</h2>
+        <h2 id="inc-h" className="font-bold mb-4">{u.incidentsTitle}</h2>
         {h.incidents.length === 0 ? (
           <p className="text-sm text-muted">{u.incidentsEmpty}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted">
                 <tr>

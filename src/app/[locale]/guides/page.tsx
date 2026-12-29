@@ -36,7 +36,7 @@ export default async function GuidesPage(props: Props) {
           <Link
             key={g.slug}
             href={`/${locale}/guides/${g.slug}`}
-            className="block rounded-xl border border-border bg-surface p-6 hover:border-accent/60 transition-colors"
+            className="block sheet p-6 hover:bg-surface-2"
           >
             <h2 className="font-semibold text-lg text-accent mb-1.5">{g[locale].title}</h2>
             <p className="text-sm text-muted leading-relaxed">{g[locale].description}</p>

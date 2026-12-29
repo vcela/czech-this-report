@@ -12,25 +12,39 @@
  * Compiled to dist-worker/worker.js by tsconfig.worker.json (CommonJS — this
  * runs as a plain node process, not through the Next bundler).
  */
-import { AuditError, runAudit } from "./run";
+import * as nodeModule from "node:module";
+(nodeModule as { enableCompileCache?: () => void }).enableCompileCache?.(); // Node 22.8+; must stay above the other imports: they are what it speeds up
+import { AuditError, runAudit, type AuditHooks } from "./run";
+import type { AuditErrorCode, AuditStep, Report } from "./types";
 
 export type WorkerRequest = { url: string; prevId?: string };
 export type WorkerResponse =
-  | { ok: true; report: unknown }
-  | { ok: false; code: "invalid-url" | "site-error" | "unreachable"; message: string };
+  | { type: "step"; step: AuditStep }
+  | { type: "page"; page: Parameters<NonNullable<AuditHooks["onPage"]>>[0] }
+  | { type: "fallback"; report: Report }
+  | { type: "done"; report: Report }
+  | { type: "error"; code: AuditErrorCode; message: string };
 
-function reply(msg: WorkerResponse): void {
-  // Exit only once the IPC frame is flushed, and hard: jsdom's requestAnimation
-  // Frame loop keeps the event loop alive, so a graceful exit would hang.
-  process.send?.(msg, undefined, undefined, () => process.exit(0));
-}
+const send = (msg: WorkerResponse, then?: () => void) => process.send?.(msg, undefined, undefined, then);
+// Exit only once the IPC frame is flushed, and hard: jsdom's requestAnimation
+// Frame loop keeps the event loop alive, so a graceful exit would hang.
+const reply = (msg: WorkerResponse) => send(msg, () => process.exit(0));
+
+/** axe blocks this process for seconds, so wait until the message has really left. */
+const flushed = () => new Promise<void>((r) => setImmediate(r));
 
 process.on("message", async (req: WorkerRequest) => {
   try {
-    reply({ ok: true, report: await runAudit(req.url, req.prevId) });
+    const report = await runAudit(req.url, req.prevId, {
+      onStep: (step) => void send({ type: "step", step }),
+      onPage: (page) => void send({ type: "page", page }),
+      onFallback: (r) => void send({ type: "fallback", report: r }),
+      settle: flushed,
+    });
+    reply({ type: "done", report });
   } catch (e) {
     reply({
-      ok: false,
+      type: "error",
       code: e instanceof AuditError ? e.code : "unreachable",
       message: e instanceof Error ? e.message : String(e),
     });

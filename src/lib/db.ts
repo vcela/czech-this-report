@@ -190,6 +190,51 @@ export function getDb(): Database.Database {
       detail TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_uptime_incidents ON uptime_incidents(site_id, started_at);
+    -- What happens in the public tool: counts only, nothing about the visitor.
+    CREATE TABLE IF NOT EXISTS tool_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ts INTEGER NOT NULL,
+      day TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      detail TEXT NOT NULL DEFAULT '',
+      ms INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_tool_events ON tool_events(ts, kind, detail, ms);
+    CREATE TABLE IF NOT EXISTS client_reports (
+      token TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      report_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      locale TEXT NOT NULL,
+      client_name TEXT NOT NULL,
+      intro TEXT NOT NULL DEFAULT '',
+      done_items TEXT NOT NULL DEFAULT '',
+      hidden_checks TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      revoked_at INTEGER,
+      views INTEGER NOT NULL DEFAULT 0,
+      last_view_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_client_reports ON client_reports(user_id, created_at);
+    CREATE TABLE IF NOT EXISTS client_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token TEXT NOT NULL REFERENCES client_reports(token) ON DELETE CASCADE,
+      ts INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      checks TEXT NOT NULL DEFAULT '[]',
+      message TEXT NOT NULL DEFAULT '',
+      seen_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_client_feedback ON client_feedback(token, ts);
+    CREATE TABLE IF NOT EXISTS waitlist (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      plan TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      locale TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      seen_at INTEGER
+    );
   `);
   // Columns added after the first release (SQLite has no ADD COLUMN IF NOT EXISTS).
   for (const col of [
@@ -213,6 +258,13 @@ export function getDb(): Database.Database {
   ]) {
     try {
       db.exec(`ALTER TABLE sites ADD COLUMN ${col}`);
+    } catch {
+      /* already there */
+    }
+  }
+  for (const col of ["reports ADD COLUMN owner_id INTEGER", "reports ADD COLUMN screenshot TEXT", "leads ADD COLUMN seen_at INTEGER"]) {
+    try {
+      db.exec(`ALTER TABLE ${col}`);
     } catch {
       /* already there */
     }
@@ -257,7 +309,8 @@ export function prune(conn: Database.Database = getDb()): void {
     conn
       // Reports of a registered site are its history; they live as long as the site does.
       .prepare(
-        "DELETE FROM reports WHERE created_at < ? AND id NOT IN (SELECT report_id FROM site_reports)"
+        `DELETE FROM reports WHERE created_at < ? AND id NOT IN (SELECT report_id FROM site_reports)
+         AND id NOT IN (SELECT report_id FROM client_reports WHERE revoked_at IS NULL)`
       )
       .run(cutoff(RETENTION.reportDays));
     conn.prepare("DELETE FROM sessions WHERE expires_at < ?").run(new Date().toISOString());
@@ -267,6 +320,10 @@ export function prune(conn: Database.Database = getDb()): void {
     conn.prepare("DELETE FROM geo_results WHERE run_at < ?").run(analyticsCutoff);
     conn.prepare("DELETE FROM uptime_incidents WHERE started_at < ?").run(analyticsCutoff);
     conn.prepare("DELETE FROM ai_usage WHERE ts < ?").run(analyticsCutoff);
+    conn.prepare("DELETE FROM tool_events WHERE ts < ?").run(analyticsCutoff);
+    conn.prepare("DELETE FROM client_feedback WHERE ts < ?").run(Date.now() - RETENTION.leadDays * 86_400_000);
+    conn.prepare("DELETE FROM client_reports WHERE created_at < ?").run(Date.now() - RETENTION.clientReportDays * 86_400_000);
+    conn.prepare("DELETE FROM waitlist WHERE created_at < ?").run(cutoff(RETENTION.waitlistDays));
     conn.prepare("DELETE FROM api_cache WHERE fetched_at < ?").run(Date.now() - 7 * 86_400_000);
     conn
       .prepare("DELETE FROM leads WHERE created_at < ?")
@@ -277,25 +334,35 @@ export function prune(conn: Database.Database = getDb()): void {
   }
 }
 
-export function saveReport(report: Report): void {
+/** `ownerId` makes the report private: only that account opens it (clients get their own link). */
+export function saveReport(report: Report, ownerId: number | null = null): void {
   getDb()
-    .prepare(
-      "INSERT INTO reports (id, url, created_at, overall, data) VALUES (?, ?, ?, ?, ?)"
-    )
-    .run(
-      report.id,
-      report.url,
-      report.createdAt,
-      report.overall,
-      JSON.stringify(report)
-    );
+    .prepare("INSERT INTO reports (id, url, created_at, overall, data, owner_id) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(report.id, report.url, report.createdAt, report.overall, JSON.stringify(report), ownerId);
+}
+
+export function updateReport(report: Report, screenshot: string | null): void {
+  getDb()
+    .prepare("UPDATE reports SET overall = ?, data = ?, screenshot = ? WHERE id = ?")
+    .run(report.overall, JSON.stringify(report), screenshot, report.id);
+}
+
+export function getReportMeta(id: string): { ownerId: number | null; screenshot: string | null } | null {
+  const row = getDb().prepare("SELECT owner_id, screenshot FROM reports WHERE id = ?").get(id) as
+    | { owner_id: number | null; screenshot: string | null }
+    | undefined;
+  return row ? { ownerId: row.owner_id, screenshot: row.screenshot } : null;
 }
 
 export function getReport(id: string): Report | null {
   const row = getDb()
     .prepare("SELECT data FROM reports WHERE id = ?")
     .get(id) as { data: string } | undefined;
-  return row ? (JSON.parse(row.data) as Report) : null;
+  if (!row) return null;
+  const report = JSON.parse(row.data) as Report;
+  // A restart in the middle of a PageSpeed run would leave the report waiting forever.
+  if (report.perf.source === "pending" && Date.now() - Date.parse(report.createdAt) > 3 * 60_000) report.perf.source = "basic";
+  return report;
 }
 
 export function saveLead(lead: {

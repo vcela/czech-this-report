@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         // reports are private-by-link; the account area is behind a login
         disallow: [
-          "/en/report/", "/cs/report/", "/api/",
+          "/en/report/", "/cs/report/", "/en/r/", "/cs/r/", "/api/",
           "/en/dashboard", "/cs/dashboard", "/en/login", "/cs/login",
         ],
       },

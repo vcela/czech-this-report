@@ -11,58 +11,54 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
   en: {
     sections: [
       {
-        h: "What we scan",
+        h: "What we check",
         body: [
-          "When you submit an address, we fetch your homepage HTML, robots.txt, sitemap and llms.txt, read the HTTP response headers, and — when Google's PageSpeed service is available — run a real Lighthouse performance test. We read only; nothing on your site is changed.",
-          "The scan currently analyses the page you submit (typically the homepage). Site-wide crawling of every subpage is deliberately out of scope for a free instant report — the homepage carries most of the signals AI systems and search engines use to judge a brand.",
+          "We download the page you enter, its robots.txt, sitemap, llms.txt and the server's response headers, and check them on our side. That takes a few seconds and the report opens. Google's speed test runs meanwhile and adds its results within about a minute.",
+          "We only read, nothing on the website changes. We check the one page you enter, usually the home page, not the whole website.",
+          "If a website draws its content only with JavaScript, we see an almost empty page, just like most AI robots. The report then says so and doesn't judge the texts it couldn't read. If a website refuses our robot, we tell you instead of auditing the refusal page.",
         ],
       },
       {
-        h: "Measured vs. estimated — the honesty rule",
+        h: "Measured, or an estimate",
         body: [
-          "Every metric in the report is labelled either “Measured” (we directly observed it on your site: a missing tag, a blocked crawler, a slow response) or “Estimate” (derived from indirect signals). We never blend the two into one number without saying so.",
-          "That's also why the free scan does not show an “AI mention score”: we don't query ChatGPT or Perplexity with live prompts in the free tier, and showing a guessed number next to real measurements would be misleading. Tools that do this without saying so are selling you noise.",
+          "Most findings are measured: we saw them directly on the website, such as a missing tag, a blocked robot or a slow response. What we only infer from indirect signs is marked “Estimate”.",
+          "We don't show a score of how often AI mentions you. The free report doesn't ask ChatGPT or Perplexity anything, and a guessed number next to real measurements would mislead you.",
         ],
       },
       {
-        h: "How priorities are calculated",
+        h: "How we order the findings",
         body: [
-          "Each finding has an impact rating (how much it hurts traffic, conversions or legal compliance: 1–3) and an effort rating (how hard it is to fix: 1–3). Priority = impact × 3 + (3 − effort). Critical ≥ 10, High ≥ 8, Medium ≥ 6, otherwise Low.",
-          "Findings with high impact and low effort get a “Quick win” badge and float to the top of “Fix these first”. The logic is deliberately simple enough to print in one sentence — a score you can't explain is a score you can't trust.",
+          "Each finding has an impact (how much it harms visits, sales or legal compliance, 1 to 3) and an effort (how hard it is to fix, 1 to 3). Priority = impact × 3 + (3 − effort). 10 and more is critical, 8 and more important, 6 and more medium, the rest are small things.",
+          "Critical and important findings are listed under “Fix first”. High impact with an easy fix gets the label “Quick fix”.",
         ],
       },
       {
-        h: "How scores are calculated",
+        h: "How we calculate the score",
         body: [
-          "Each pillar starts at 100 points. Every finding subtracts a penalty by priority: Critical −28, High −16, Medium −8, Low −3. Scores floor at 0. The overall score is the plain average of the three pillars — they are equally important by design.",
-          "Colour bands: 0–39 red (needs urgent attention), 40–69 orange (room to improve), 70–100 green (in good shape).",
+          "Each area starts at 100 points. A critical finding takes 28, an important one 16, a medium one 8 and a small one 3. An area with a critical finding can get 69 points at most, so a serious error never hides behind a green number. The overall score is the average of the three areas.",
+          "0 to 39 needs work, 40 to 69 could be better, 70 to 100 is in good shape.",
         ],
       },
       {
-        h: "Accessibility: what automation can and cannot see",
+        h: "Accessibility",
         body: [
-          "We run the axe-core engine (the same one behind Lighthouse and most professional tools) plus our own static checks against WCAG 2.2. Important: automated tools can verify only roughly 30–50 % of WCAG criteria. Colour contrast, keyboard operability or caption quality need a human.",
-          "That's why the report shows an explicit manual checklist and why the conformance line says “estimated”. A green automated result is a good sign, not a certificate. The conformance estimate maps automated failures to WCAG levels: any level-A failure means “does not meet A”; only AA failures means “meets A, not AA”.",
+          "We test with axe-core, which also powers Google Lighthouse, and add our own checks of the code against WCAG 2.2. Text contrast and button size can only be measured in a real browser, so they come from Google's test. When it isn't available, the report says these two weren't measured.",
+          "Automated tests cover roughly a third to a half of the WCAG criteria. That is why the report includes a list of things to check by hand. A result without errors is a good sign, not a certificate.",
         ],
       },
       {
-        h: "AI visibility: what the signals mean",
+        h: "AI visibility",
         body: [
-          "The AI pillar measures what is directly observable: whether AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot) may read your site, whether structured data describes your organization, whether the content has a citable structure (Q&A, lists, definitions, facts), and whether trust signals (about page, contacts, authorship) are present.",
-          "These are the levers you control. Whether an AI assistant actually mentions you also depends on your off-site authority — reviews, mentions, links — which a single-page scan cannot measure and which we therefore don't score.",
-          "llms.txt is reported as informational only. It is an experimental proposal, not an established standard, and we won't pretend otherwise.",
+          "We distinguish two kinds of robots. Search robots (OAI-SearchBot, Claude-SearchBot, PerplexityBot and Googlebot, which Google's AI answers rely on) decide whether AI can find and cite you, and blocking them is a serious finding. Training robots (such as GPTBot, ClaudeBot, Google-Extended and CCBot) collect texts for training models. Blocking those is your choice, so we only mention it.",
+          "We also check whether the content is readable without JavaScript, whether structured data describes the company, whether texts are easy to quote and whether it is clear who stands behind the website. Whether AI recommends you also depends on reviews and mentions elsewhere, which we can't measure from one page.",
+          "llms.txt is only a proposal, not an established standard. We mention it, but it doesn't affect the score much.",
         ],
       },
       {
-        h: "Performance",
+        h: "Speed",
         body: [
-          "When available, we use Google PageSpeed Insights (Lighthouse, mobile) — real lab measurements of Largest Contentful Paint, layout shift and total performance. If PSI is unavailable, we show only our own direct measurements (server response time, HTML size) and clearly say the full test didn't run. We never substitute an invented performance score.",
-        ],
-      },
-      {
-        h: "Data & privacy",
-        body: [
-          "Reports are stored under an unguessable link so you can return to them and share them. They are excluded from search-engine indexing. Contact-form submissions are used solely to reply to your enquiry.",
+          "The numbers come from Google PageSpeed Insights. The test on a simulated phone (Lighthouse) is the same for everyone and is good for comparing before and after. If the website has enough visitors, Google also adds data from real Chrome users over the last 28 days, and those matter more.",
+          "When the test isn't available, you only see what we measured ourselves: the server response and the size of the HTML. We never fill in a made-up number.",
         ],
       },
     ],
@@ -70,58 +66,54 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
   cs: {
     sections: [
       {
-        h: "Co skenujeme",
+        h: "Co kontrolujeme",
         body: [
-          "Po zadání adresy načteme HTML vaší úvodní stránky, robots.txt, sitemapu a llms.txt, přečteme HTTP hlavičky odpovědi a — pokud je dostupná služba PageSpeed od Googlu — spustíme skutečný výkonnostní test Lighthouse. Pouze čteme; na vašem webu se nic nemění.",
-          "Sken aktuálně analyzuje zadanou stránku (typicky homepage). Procházení všech podstránek je u bezplatného okamžitého reportu záměrně mimo rozsah — úvodní stránka nese většinu signálů, podle kterých AI systémy a vyhledávače značku posuzují.",
+          "Stáhneme stránku, kterou zadáte, k ní robots.txt, sitemapu, llms.txt a hlavičky odpovědi serveru a u sebe je zkontrolujeme. Trvá to pár vteřin a report se otevře. Mezitím běží test rychlosti od Googlu a výsledky doplní zhruba do minuty.",
+          "Jen čteme, na webu se nic nemění. Kontrolujeme jednu zadanou stránku, obvykle úvodní, ne celý web.",
+          "Když si web vykresluje obsah až JavaScriptem, vidíme skoro prázdnou stránku, stejně jako většina robotů AI. Report to řekne a texty, které nemohl přečíst, nehodnotí. A když web našeho robota odmítne, napíšeme vám to, místo abychom auditovali stránku s odmítnutím.",
         ],
       },
       {
-        h: "Změřeno vs. odhad — pravidlo poctivosti",
+        h: "Změřeno, nebo odhad",
         body: [
-          "Každá metrika v reportu nese označení „Změřeno“ (přímo jsme to na webu pozorovali: chybějící značka, zablokovaný robot, pomalá odezva), nebo „Odhad“ (odvozeno z nepřímých signálů). Nikdy je nemícháme do jednoho čísla bez upozornění.",
-          "Proto také bezplatný sken neukazuje žádné „skóre AI zmínek“: v bezplatné verzi se neptáme ChatGPT ani Perplexity živými dotazy, a ukazovat odhadnuté číslo vedle skutečných měření by bylo zavádějící. Nástroje, které to dělají bez upozornění, vám prodávají šum.",
+          "Většina nálezů je změřená: viděli jsme je přímo na webu, třeba chybějící značku, zablokovaného robota nebo pomalou odezvu. Co jen odvozujeme z nepřímých známek, má označení „Odhad“.",
+          "Skóre toho, jak často vás AI zmiňuje, neukazujeme. Bezplatný report se ChatGPT ani Perplexity na nic neptá a odhadnuté číslo vedle skutečných měření by vás mátlo.",
         ],
       },
       {
-        h: "Jak se počítají priority",
+        h: "Jak nálezy řadíme",
         body: [
-          "Každý nález má hodnocení dopadu (jak moc škodí návštěvnosti, konverzím nebo právní shodě: 1–3) a náročnosti opravy (1–3). Priorita = dopad × 3 + (3 − náročnost). Kritické ≥ 10, Vysoká ≥ 8, Střední ≥ 6, jinak Nízká.",
-          "Nálezy s velkým dopadem a snadnou opravou dostanou štítek „Rychlá výhra“ a řadí se na začátek sekce „Opravte nejdřív tohle“. Logika je schválně tak jednoduchá, že se vejde do jedné věty — skóre, které neumíte vysvětlit, je skóre, kterému nejde věřit.",
+          "Každý nález má dopad (jak moc škodí návštěvnosti, prodeji nebo souladu se zákonem, 1 až 3) a náročnost opravy (1 až 3). Priorita = dopad × 3 + (3 − náročnost). Od 10 je nález kritický, od 8 důležitý, od 6 střední, zbytek jsou drobnosti.",
+          "Kritické a důležité nálezy najdete pod nadpisem „Opravte nejdřív“. Velký dopad se snadnou opravou má označení „Rychlá oprava“.",
         ],
       },
       {
-        h: "Jak se počítá skóre",
+        h: "Jak počítáme skóre",
         body: [
-          "Každý pilíř začíná na 100 bodech. Každý nález odečte penalizaci podle priority: Kritické −28, Vysoká −16, Střední −8, Nízká −3. Skóre neklesá pod 0. Celkové skóre je prostý průměr tří pilířů — jsou si záměrně rovnocenné.",
-          "Barevná pásma: 0–39 červená (vyžaduje okamžitou pozornost), 40–69 oranžová (prostor ke zlepšení), 70–100 zelená (v dobré kondici).",
+          "Každá oblast začíná na 100 bodech. Kritický nález ubere 28, důležitý 16, střední 8 a drobnost 3. Oblast s kritickým nálezem dostane nejvýš 69 bodů, takže se vážná chyba nikdy neschová za zelené číslo. Celkové skóre je průměr tří oblastí.",
+          "0 až 39 potřebuje práci, 40 až 69 je co zlepšit, 70 až 100 je v dobré kondici.",
         ],
       },
       {
-        h: "Přístupnost: co automat vidí a co ne",
+        h: "Přístupnost",
         body: [
-          "Spouštíme engine axe-core (stejný, jaký pohání Lighthouse a většinu profesionálních nástrojů) plus vlastní statické kontroly proti WCAG 2.2. Důležité: automatické nástroje ověří jen zhruba 30–50 % kritérií WCAG. Barevný kontrast, ovládání klávesnicí nebo kvalitu titulků musí posoudit člověk.",
-          "Proto report obsahuje výslovný ruční checklist a proto je u shody napsáno „odhadovaná“. Zelený automatický výsledek je dobré znamení, ne certifikát. Odhad shody mapuje automaticky zjištěné chyby na úrovně WCAG: jakákoli chyba úrovně A znamená „nesplňuje A“; pouze chyby AA znamenají „splňuje A, ne AA“.",
+          "Testujeme nástrojem axe-core, na kterém stojí i Google Lighthouse, a přidáváme vlastní kontroly kódu podle WCAG 2.2. Kontrast textů a velikost tlačítek jdou změřit jen ve skutečném prohlížeči, bereme je proto z testu Googlu. Když není dostupný, report napíše, že tyhle dvě věci změřené nejsou.",
+          "Automatické testy pokryjí zhruba třetinu až polovinu kritérií WCAG. Proto je v reportu i seznam věcí k ruční kontrole. Výsledek bez chyb je dobré znamení, ne certifikát.",
         ],
       },
       {
-        h: "AI viditelnost: co signály znamenají",
+        h: "Viditelnost v AI",
         body: [
-          "Pilíř AI měří to, co je přímo pozorovatelné: zda AI roboti (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot) smí web číst, zda strukturovaná data popisují vaši organizaci, zda má obsah citovatelnou strukturu (otázky a odpovědi, seznamy, definice, fakta) a zda jsou přítomny signály důvěryhodnosti (stránka o nás, kontakty, autorství).",
-          "To jsou páky, které máte v ruce. Jestli vás AI asistent skutečně zmíní, závisí i na autoritě mimo váš web — recenzích, zmínkách, odkazech — kterou sken jedné stránky změřit neumí, a proto ji nehodnotíme.",
-          "llms.txt uvádíme jen informativně. Jde o experimentální návrh, ne zavedený standard, a nebudeme předstírat opak.",
+          "Rozlišujeme dva druhy robotů. Vyhledávací (OAI-SearchBot, Claude-SearchBot, PerplexityBot a Googlebot, o kterého se opírají AI odpovědi Googlu) rozhodují, jestli vás AI najde a ocituje, a jejich zablokování je vážný nález. Tréninkoví (například GPTBot, ClaudeBot, Google-Extended a CCBot) sbírají texty pro trénování modelů. Jejich zablokování je vaše volba, proto ho jen zmíníme.",
+          "Dál kontrolujeme, jestli jde obsah přečíst bez JavaScriptu, jestli strukturovaná data popisují firmu, jestli se texty dobře citují a jestli je jasné, kdo za webem stojí. Zda vás AI doporučí, záleží i na recenzích a zmínkách jinde, a to z jedné stránky změřit nejde.",
+          "llms.txt je zatím jen návrh, ne zavedený standard. Zmíníme ho, ale skóre skoro neovlivní.",
         ],
       },
       {
-        h: "Výkon",
+        h: "Rychlost",
         body: [
-          "Pokud je dostupný, používáme Google PageSpeed Insights (Lighthouse, mobil) — skutečná laboratorní měření vykreslení hlavního obsahu, poskakování rozložení a celkového výkonu. Když PSI dostupné není, ukážeme jen vlastní přímá měření (odezvu serveru, velikost HTML) a jasně řekneme, že plný test neproběhl. Vymyšlené výkonnostní skóre nikdy nedosazujeme.",
-        ],
-      },
-      {
-        h: "Data a soukromí",
-        body: [
-          "Reporty se ukládají pod neuhodnutelným odkazem, abyste se k nim mohli vracet a sdílet je. Z indexace vyhledávači jsou vyloučené. Údaje z kontaktního formuláře slouží výhradně k odpovědi na vaši poptávku.",
+          "Čísla pocházejí z Google PageSpeed Insights. Test na simulovaném telefonu (Lighthouse) je pro všechny stejný a hodí se k porovnání před úpravou a po ní. Když má web dost návštěvníků, Google přidá i data od skutečných uživatelů Chromu za posledních 28 dní, a ta mají větší váhu.",
+          "Když test není dostupný, uvidíte jen to, co jsme změřili sami: odezvu serveru a velikost HTML. Vymyšlené číslo nikdy nedoplníme.",
         ],
       },
     ],
@@ -150,14 +142,14 @@ export default async function MethodologyPage(props: Props) {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-3xl sm:text-4xl font-bold">{dict.methodology.title}</h1>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{dict.methodology.title}</h1>
       <p className="text-muted mt-3 text-lg leading-relaxed">{dict.methodology.intro}</p>
       <div className="mt-10 space-y-10">
         {c.sections.map((s) => (
           <section key={s.h}>
             <h2 className="text-xl font-bold mb-3">{s.h}</h2>
             {s.body.map((par, i) => (
-              <p key={i} className="text-muted leading-relaxed mb-3">
+              <p key={i} className="mb-3 leading-relaxed">
                 {par}
               </p>
             ))}

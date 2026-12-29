@@ -1,11 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { assertPublicHost, fetchSite, normalizeUrl } from "./fetcher";
+import { assertPublicHost, fetchSite, isBotWall, normalizeUrl, type FetchedPage } from "./fetcher";
 import { runSeoChecks } from "./checks/seo";
 import { runAiChecks } from "./checks/ai";
-import { runA11yChecks } from "./checks/a11y";
-import { getPerfMetrics } from "./psi";
-import { overallScore, scorePillar, sortFindings } from "./score";
-import type { Report } from "./types";
+import { runA11yChecks, warmUpA11y, type A11yResult } from "./checks/a11y";
+import { rescore } from "./score";
+import type { AuditErrorCode, AuditStep, Report } from "./types";
 
 // Plain node:crypto rather than nanoid, so this module stays require()-able from
 // the audit worker — nanoid v5 is ESM-only and the worker is compiled to CommonJS.
@@ -16,64 +15,67 @@ function newId(): string {
   return id;
 }
 
-export async function runAudit(inputUrl: string, prevId?: string): Promise<Report> {
+export interface AuditHooks {
+  onStep?: (step: AuditStep) => void;
+  /** Final address, as soon as it is known: PageSpeed can start while our checks run. */
+  onPage?: (page: Pick<FetchedPage, "finalUrl" | "ttfbMs" | "htmlBytes">) => void;
+  /** Finished report without the full accessibility test, in case that one takes too long. */
+  onFallback?: (report: Report) => void;
+  /** Awaited before the accessibility test, which then blocks the process. */
+  settle?: () => Promise<void>;
+}
+
+/** Everything we measure ourselves. PageSpeed is added later by applyPsi(). */
+export async function runAudit(inputUrl: string, prevId?: string, hooks: AuditHooks = {}): Promise<Report> {
   const started = Date.now();
   const url = normalizeUrl(inputUrl);
   assertPublicHost(url);
+  hooks.onStep?.("page");
 
-  // PSI is by far the slowest part, so it starts the moment the final address is known.
-  let psiPromise: ReturnType<typeof getPerfMetrics> | undefined;
   const site = await fetchSite(url, (page) => {
-    if (page.ok) psiPromise = getPerfMetrics(page.finalUrl, { ttfbMs: page.ttfbMs, htmlBytes: page.htmlBytes });
+    if (isBotWall(page)) throw new AuditError(`The site refused our robot (HTTP ${page.status})`, "blocked");
+    if (!page.ok) throw new AuditError(`The site responded with HTTP ${page.status}`, "site-error");
+    const type = page.headers["content-type"] ?? "";
+    if (type ? !/html|xml/i.test(type) : !/^\s*</.test(page.html)) throw new AuditError(`Not a web page: ${type}`, "not-html");
+    hooks.onPage?.({ finalUrl: page.finalUrl, ttfbMs: page.ttfbMs, htmlBytes: page.htmlBytes });
+    hooks.onStep?.("files");
+    warmUpA11y();
   });
-  if (!site.page.ok) {
-    throw new AuditError(
-      `The site responded with HTTP ${site.page.status}`,
-      "site-error"
-    );
-  }
 
-  const [aiRes, a11yRes] = await Promise.all([
-    Promise.resolve(runAiChecks(site)),
-    runA11yChecks(site),
-  ]);
-  const perf = await psiPromise!;
-  const seoRes = runSeoChecks(site, perf);
-
-  const findings = sortFindings([
-    ...seoRes.findings,
-    ...aiRes.findings,
-    ...a11yRes.findings,
-  ]);
-  const passed = [...seoRes.passed, ...aiRes.passed, ...a11yRes.passed];
-
-  const pillars = {
-    ai: scorePillar("ai", findings),
-    seo: scorePillar("seo", findings),
-    a11y: scorePillar("a11y", findings),
-  };
-
-  return {
+  hooks.onStep?.("content");
+  const ai = runAiChecks(site);
+  const seo = runSeoChecks(site);
+  const base = {
     id: newId(),
     url,
     finalUrl: site.page.finalUrl,
     siteTitle: site.$("head > title").first().text().trim() || null,
     createdAt: new Date().toISOString(),
-    overall: overallScore(pillars),
-    pillars,
-    findings,
-    passed,
-    perf,
-    a11y: a11yRes.summary,
+    perf: { source: "pending" as const, ttfbMs: site.page.ttfbMs, htmlBytes: site.page.htmlBytes },
     prevId,
-    durationMs: Date.now() - started,
+    ...(site.jsRendered ? { jsRendered: true } : {}),
   };
+  const build = (a11y: A11yResult): Report =>
+    rescore({
+      ...base,
+      overall: 0,
+      pillars: {} as Report["pillars"],
+      findings: [...seo.findings, ...ai.findings, ...a11y.findings],
+      passed: [...seo.passed, ...ai.passed, ...a11y.passed],
+      a11y: a11y.summary,
+      durationMs: Date.now() - started,
+    });
+
+  hooks.onStep?.("a11y");
+  if (hooks.onFallback) hooks.onFallback(build(await runA11yChecks(site, false)));
+  await hooks.settle?.();
+  return build(await runA11yChecks(site));
 }
 
 export class AuditError extends Error {
   constructor(
     message: string,
-    public code: "invalid-url" | "site-error" | "unreachable"
+    public code: AuditErrorCode
   ) {
     super(message);
   }

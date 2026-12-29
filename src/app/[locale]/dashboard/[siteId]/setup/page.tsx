@@ -197,7 +197,7 @@ export default async function SetupPage(props: Props) {
             defaultValue={site.goal_paths}
             placeholder={s.goalsPlaceholder}
             aria-describedby="goals-help"
-            className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-foreground placeholder:text-muted/60 focus:border-accent mb-3 font-mono text-sm"
+            className="field mb-3 font-mono text-sm"
           />
           <div className="flex items-center gap-3">
             <SubmitButton variant="secondary">{s.goalsSave}</SubmitButton>
@@ -215,7 +215,7 @@ export default async function SetupPage(props: Props) {
         ) : !googleConnected ? (
           <a
             href={`/api/google/connect?locale=${locale}&site=${site.id}`}
-            className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong"
+            className="btn btn-main"
           >
             {s.googleConnect}
           </a>
@@ -244,7 +244,7 @@ export default async function SetupPage(props: Props) {
                     autoComplete="off"
                     defaultValue={site.gsc_property ?? ""}
                     placeholder={s.propertySearch}
-                    className="w-full sm:w-96 rounded-lg border border-border bg-surface-2 px-3 py-2.5 placeholder:text-muted/60"
+                    className="w-full sm:w-96 field"
                   />
                   <datalist id="property-list">
                     {properties.map((p) => (
@@ -266,7 +266,7 @@ export default async function SetupPage(props: Props) {
         <Code>{snip.indexNowFile}</Code>
         <p className="text-sm text-muted mb-1.5">{s.indexNowContent}</p>
         <Code>{snip.indexNowKey}</Code>
-        <p className="text-sm text-muted break-all">
+        <p className="text-sm text-muted wrap-anywhere">
           <a href={snip.indexNowUrl} rel="noopener" className="text-accent hover:underline">{snip.indexNowUrl}</a>
         </p>
       </>
@@ -288,7 +288,7 @@ export default async function SetupPage(props: Props) {
       <Flash msg={sp.msg} text={sp.msg ? t.msgs[sp.msg] : undefined} />
 
       {/* ---------- Progress + the two big buttons ---------- */}
-      <section aria-labelledby="wiz-h" className="rounded-xl border border-border bg-surface p-5 sm:p-6 mb-6">
+      <section aria-labelledby="wiz-h" className="sheet p-5 sm:p-6 mb-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3 mb-3">
           <h2 id="wiz-h" className="text-xl font-semibold">{s.wizardTitle}</h2>
           <p className={`font-semibold ${doneCount === required.length ? "text-score-green" : "text-muted"}`}>
@@ -322,13 +322,13 @@ export default async function SetupPage(props: Props) {
         {prompt && (
           <details className="mt-4">
             <summary className="cursor-pointer text-sm text-muted">{s.aiShow}</summary>
-            <pre className="mt-2 bg-surface-2 rounded-lg p-3 text-xs whitespace-pre-wrap max-h-96 overflow-y-auto">{prompt}</pre>
+            <pre className="mt-2 bg-surface-2 rounded-lg p-3 text-sm whitespace-pre-wrap max-h-96 overflow-y-auto">{prompt}</pre>
           </details>
         )}
         {sp.checked && <p role="status" className="text-sm text-muted mt-4">{s.checked}</p>}
       </section>
 
-      <section aria-labelledby="wp-h" className="rounded-xl border border-border bg-surface p-5 sm:p-6 mb-6">
+      <section aria-labelledby="wp-h" className="sheet p-5 sm:p-6 mb-6">
         <div className="grid md:grid-cols-[1fr_auto] gap-5 items-start">
           <div>
             <h2 id="wp-h" className="font-semibold mb-1">{s.wpTitle}</h2>
@@ -337,7 +337,7 @@ export default async function SetupPage(props: Props) {
           <a
             href={`/api/wordpress?site=${site.id}`}
             download
-            className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-5 py-2.5 hover:bg-accent-strong text-center"
+            className="btn btn-main text-center"
           >
             {s.wpDownload}
           </a>

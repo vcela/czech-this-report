@@ -1,5 +1,6 @@
-import { JSDOM, VirtualConsole } from "jsdom";
-import axeCore from "axe-core";
+import type { JSDOM as Dom } from "jsdom";
+import type axeCore from "axe-core";
+import * as cheerio from "cheerio";
 import type { SiteSnapshot } from "../fetcher";
 import type { A11ySummary, Finding, PassedCheck } from "../types";
 import { ev, evRaw, finding, passed } from "../build";
@@ -26,7 +27,6 @@ const RULE_MAP: Record<string, string> = {
   "input-button-name": "a11y-button-name",
   "meta-viewport": "a11y-zoom-disabled",
   bypass: "a11y-bypass",
-  region: "a11y-bypass",
   tabindex: "a11y-tabindex-positive",
   "frame-title": "a11y-iframe-title",
 };
@@ -43,14 +43,33 @@ const ARIA_PREFIX_CHECK = "a11y-aria-misuse";
  */
 const MAX_AXE_ELEMENTS = 25_000;
 
+/** Best-practice rules are left out: they are opinions about markup, not barriers. */
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Inline CSS past this size is dropped too: jsdom matches every rule against every element. */
+const MAX_INLINE_CSS = 20_000;
+
 /**
- * Element count is a poor predictor of axe's cost: a 9.8k-element page full of
- * links measured 51 s and 680 MB, while a 2.7 MB page with 4.3k elements took
- * 14 s. So the real guard is wall time — past this we give up on axe and report
- * the honest "conformance: unknown", instead of letting one page burn CPU and
- * hold an audit slot. The work dies with the worker process a moment later.
+ * axe asks for computed styles and walks every node, so its time grows with parts
+ * of the page it can't use here: script bodies, SVG paths, huge stylesheets.
+ * Measured: Wikipedia's Prague article went from 135 s to 10 s without them.
  */
-const AXE_TIMEOUT_MS = 30_000;
+function lightHtml(html: string): string {
+  const $ = cheerio.load(html);
+  $('script:not([type="application/ld+json"]), link[rel~="stylesheet"], link[rel~="preload"], template').remove();
+  $("svg").each((_, el) => {
+    $(el).children().not("title, desc").remove();
+  });
+  if ($("style").text().length > MAX_INLINE_CSS) $("style").remove();
+  return $.html();
+}
+
+/**
+ * jsdom and axe take over a second to load, so they are fetched only once the
+ * page is in: loading blocks the process and would spoil its response time.
+ */
+const loadTools = () => Promise.all([import("jsdom"), import("axe-core")]);
+export const warmUpA11y = () => void loadTools().catch(() => {});
 
 interface AxeViolationLite {
   id: string;
@@ -58,6 +77,8 @@ interface AxeViolationLite {
   helpUrl: string;
   impact: string | null;
   tags: string[];
+  /** all affected elements; `nodes` holds the first few */
+  count: number;
   nodes: { target: string[]; html: string }[];
 }
 
@@ -68,10 +89,11 @@ async function runAxe(site: SiteSnapshot): Promise<AxeViolationLite[] | null> {
   // `pretendToBeVisual` starts a requestAnimationFrame loop that keeps the whole
   // window — DOM tree plus the ~700 kB of axe source eval'd into it — reachable
   // forever. It must be closed on every path, or each failed audit leaks a DOM.
-  let dom: JSDOM | undefined;
+  let dom: Dom | undefined;
   try {
+    const [{ JSDOM, VirtualConsole }, axeModule] = await loadTools();
     const virtualConsole = new VirtualConsole(); // swallow CSS/JS parse noise
-    dom = new JSDOM(site.page.html, {
+    dom = new JSDOM(lightHtml(site.page.html), {
       url: site.page.finalUrl,
       pretendToBeVisual: true,
       virtualConsole,
@@ -79,37 +101,29 @@ async function runAxe(site: SiteSnapshot): Promise<AxeViolationLite[] | null> {
     });
     const { window } = dom;
     // inject axe into the jsdom window
-    window.eval(axeCore.source);
+    window.eval((axeModule.default ?? axeModule).source);
     const axe = (window as unknown as { axe: typeof axeCore }).axe;
-    const axeRun = axe.run(window.document.documentElement, {
-      // rules that need real layout/rendering can't run in jsdom
+    // axe never yields to the event loop here, so a timer in this process couldn't
+    // stop it. The parent process holds the time limit (see isolate.ts).
+    const results = await axe.run(window.document.documentElement, {
+      runOnly: { type: "tag", values: WCAG_TAGS },
       rules: {
+        tabindex: { enabled: true },
+        // need real layout; PageSpeed measures the first and last in a browser
         "color-contrast": { enabled: false },
-        "color-contrast-enhanced": { enabled: false },
-        "target-size": { enabled: false },
         "scrollable-region-focusable": { enabled: false },
+        "target-size": { enabled: false },
       },
-      resultTypes: ["violations", "passes"],
+      resultTypes: ["violations"],
       elementRef: false,
     });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const results = await Promise.race([
-      // a failed run resolves to null, same as a timeout: both mean "no axe
-      // results", and swallowing it here keeps a late rejection from surfacing
-      // as an unhandled one after the race is already lost
-      axeRun.catch(() => null),
-      new Promise<null>((r) => {
-        timer = setTimeout(() => r(null), AXE_TIMEOUT_MS);
-      }),
-    ]);
-    clearTimeout(timer);
-    if (!results) return null;
     const out = results.violations.map((v) => ({
       id: v.id,
       help: v.help,
       helpUrl: v.helpUrl,
       impact: v.impact ?? null,
       tags: v.tags,
+      count: v.nodes.length,
       nodes: v.nodes.slice(0, 5).map((n) => ({
         target: n.target.map(String),
         html: n.html.slice(0, 160),
@@ -118,7 +132,7 @@ async function runAxe(site: SiteSnapshot): Promise<AxeViolationLite[] | null> {
     (out as AxeViolationLite[] & { passCount?: number }).passCount = results.passes.length;
     return out;
   } catch {
-    return null; // axe failed (unusual markup etc.) — fall back to static checks only
+    return null; // axe failed (unusual markup etc.) – fall back to static checks only
   } finally {
     dom?.window.close();
   }
@@ -132,18 +146,19 @@ function conformanceFromViolations(violations: AxeViolationLite[]): A11ySummary[
   return "aa";
 }
 
-export async function runA11yChecks(site: SiteSnapshot): Promise<A11yResult> {
+/** `axe: false` runs only the instant checks: the fallback when axe is too slow for a page. */
+export async function runA11yChecks(site: SiteSnapshot, axe = true): Promise<A11yResult> {
   const f: Finding[] = [];
   const p: PassedCheck[] = [];
   const { $ } = site;
 
-  const violations = await runAxe(site);
+  const violations = axe ? await runAxe(site) : null;
 
   /* ---------- static checks that work even if axe fails ---------- */
   const lang = $("html").attr("lang")?.trim();
   const axeCoveredLang = violations?.some((v) => RULE_MAP[v.id] === "a11y-lang-missing");
   if (!lang && !axeCoveredLang) {
-    f.push(finding("a11y-lang-missing", [evRaw("<html> has no lang attribute.")]));
+    f.push(finding("a11y-lang-missing", [ev("The <html> tag has no lang attribute.", "Značka <html> nemá atribut lang.")]));
   }
 
   const viewport = $('head meta[name="viewport"]').attr("content")?.toLowerCase() ?? "";
@@ -162,7 +177,7 @@ export async function runA11yChecks(site: SiteSnapshot): Promise<A11yResult> {
   let conformance: A11ySummary["conformance"] = "unknown";
 
   if (violations) {
-    axeViolationCount = violations.reduce((acc, v) => acc + Math.max(v.nodes.length, 1), 0);
+    axeViolationCount = violations.reduce((acc, v) => acc + v.count, 0);
     axePassCount = (violations as AxeViolationLite[] & { passCount?: number }).passCount ?? 0;
     conformance = conformanceFromViolations(violations);
 
@@ -182,10 +197,10 @@ export async function runA11yChecks(site: SiteSnapshot): Promise<A11yResult> {
     for (const [checkId, vs] of grouped) {
       const evidence = vs.flatMap((v) => [
         ev(
-          `Rule “${v.id}”: ${v.help} (${vs.length > 1 ? "" : ""}${v.nodes.length} element(s) affected)`,
-          `Pravidlo „${v.id}“: ${v.help} (dotčené prvky: ${v.nodes.length})`
+          `Automated rule “${v.id}”, elements affected: ${v.count}`,
+          `Automatické pravidlo „${v.id}“, dotčené prvky: ${v.count}`
         ),
-        ...v.nodes.slice(0, 3).map((n) => evRaw(`  • ${n.target.join(" ")} — ${n.html}`)),
+        ...v.nodes.slice(0, 3).map((n) => evRaw(`  • ${n.target.join(" ")} – ${n.html}`)),
       ]);
       f.push(finding(checkId, evidence));
     }
@@ -195,7 +210,7 @@ export async function runA11yChecks(site: SiteSnapshot): Promise<A11yResult> {
         finding(
           "a11y-axe-other",
           other.flatMap((v) => [
-            evRaw(`• ${v.id}: ${v.help} (${v.nodes.length}×) — ${v.helpUrl}`),
+            evRaw(`• ${v.id}: ${v.help} (${v.count}×) – ${v.helpUrl}`),
             ...v.nodes.slice(0, 2).map((n) => evRaw(`    ${n.target.join(" ")}`)),
           ])
         )
@@ -242,11 +257,11 @@ export const MANUAL_CHECKLIST: {
     wcag: "2.1.1 (A)",
     en: {
       title: "Everything works with a keyboard alone",
-      how: "Unplug your mouse and try to use the whole site with Tab, Enter and arrow keys — menus, forms, pop-ups, carousels. If you get stuck anywhere, so does anyone who can't use a mouse.",
+      how: "Unplug your mouse and try to use the whole site with Tab, Enter and arrow keys – menus, forms, pop-ups, carousels. If you get stuck anywhere, so does anyone who can't use a mouse.",
     },
     cs: {
       title: "Vše funguje jen s klávesnicí",
-      how: "Odpojte myš a zkuste celý web ovládat jen klávesami Tab, Enter a šipkami — menu, formuláře, vyskakovací okna, carousely. Kde se zaseknete vy, tam se zasekne každý, kdo myš používat nemůže.",
+      how: "Odpojte myš a zkuste celý web ovládat jen klávesami Tab, Enter a šipkami – menu, formuláře, vyskakovací okna, carousely. Kde se zaseknete vy, tam se zasekne každý, kdo myš používat nemůže.",
     },
   },
   {

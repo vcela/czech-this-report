@@ -1,34 +1,15 @@
 import type { SiteSnapshot } from "../fetcher";
-import type { Finding, PassedCheck, PerfMetrics } from "../types";
+import type { Finding, PassedCheck } from "../types";
 import { ev, evRaw, finding, passed } from "../build";
 import { analyzeConsent } from "../cookies";
+import { robotsAllows } from "../robots";
 
 export interface SeoResult {
   findings: Finding[];
   passed: PassedCheck[];
 }
 
-function robotsBlocksAll(robots: string): boolean {
-  // true if a `User-agent: *` group contains `Disallow: /` (exactly root)
-  const lines = robots.split(/\r?\n/).map((l) => l.replace(/#.*$/, "").trim());
-  let inStar = false;
-  for (const line of lines) {
-    const ua = line.match(/^user-agent:\s*(.+)$/i);
-    if (ua) {
-      inStar = ua[1].trim() === "*";
-      continue;
-    }
-    if (inStar) {
-      const dis = line.match(/^disallow:\s*(.*)$/i);
-      if (dis && dis[1].trim() === "/") return true;
-      const allow = line.match(/^allow:\s*\/\s*$/i);
-      if (allow) return false;
-    }
-  }
-  return false;
-}
-
-export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
+export function runSeoChecks(site: SiteSnapshot): SeoResult {
   const f: Finding[] = [];
   const p: PassedCheck[] = [];
   const { $, page } = site;
@@ -101,7 +82,7 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
           `Přímo v HTML se načítá sledování, které vyžaduje souhlas: ${consent.trackers.join(", ")}.`
         ),
         ev(
-          "No consent tool was found in the markup — no known CMP (Cookiebot, OneTrust, Usercentrics, Complianz, …), no consent-mode wiring, no banner container, no accept/reject wording and no scripts held back until consent.",
+          "No consent tool was found in the markup – no known CMP (Cookiebot, OneTrust, Usercentrics, Complianz, …), no consent-mode wiring, no banner container, no accept/reject wording and no scripts held back until consent.",
           "V HTML nebyl nalezen žádný nástroj pro souhlas – žádná známá lišta (Cookiebot, OneTrust, Usercentrics, Complianz, …), žádné consent mode, žádný kontejner banneru, žádný text pro přijetí/odmítnutí ani skripty pozdržené do udělení souhlasu."
         ),
         ...(consent.cookiePolicyLink
@@ -113,7 +94,7 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
             ]
           : []),
         ev(
-          "We read the page without running JavaScript. If your banner is injected at runtime (typically from Google Tag Manager), open the site in a private window and check it yourself — and make sure the tracking above really waits for the visitor's choice.",
+          "We read the page without running JavaScript. If your banner is injected at runtime (typically from Google Tag Manager), open the site in a private window and check it yourself – and make sure the tracking above really waits for the visitor's choice.",
           "Stránku čteme bez spuštění JavaScriptu. Pokud se vaše lišta vykresluje až za běhu (typicky z Google Tag Manageru), otevřete web v anonymním okně a ověřte to sami – a hlavně zkontrolujte, že sledování výše opravdu čeká na volbu návštěvníka."
         ),
       ])
@@ -152,7 +133,9 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
 
   /* ---- headings ---- */
   const h1s = $("h1");
-  if (h1s.length === 0) {
+  if (h1s.length === 0 && site.jsRendered) {
+    // unknown: the heading may be added by a script
+  } else if (h1s.length === 0) {
     f.push(finding("seo-h1-missing", [evRaw(`URL: ${finalUrl}`)]));
   } else {
     p.push(passed("seo-h1-missing"));
@@ -200,12 +183,16 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
   }
 
   /* ---- indexability ---- */
-  const robotsMeta = $('head meta[name="robots"]').attr("content")?.toLowerCase() ?? "";
+  const robotsMeta = $('meta[name="robots" i], meta[name="googlebot" i]')
+    .map((_, el) => $(el).attr("content")?.toLowerCase() ?? "")
+    .get()
+    .join(", ");
   const xRobots = (page.headers["x-robots-tag"] ?? "").toLowerCase();
-  if (robotsMeta.includes("noindex") || xRobots.includes("noindex")) {
+  const noindex = (v: string) => /\b(noindex|none)\b/.test(v);
+  if (noindex(robotsMeta) || noindex(xRobots)) {
     f.push(
       finding("seo-noindex", [
-        robotsMeta.includes("noindex")
+        noindex(robotsMeta)
           ? evRaw(`<meta name="robots" content="${robotsMeta}">`)
           : evRaw(`HTTP header: X-Robots-Tag: ${xRobots}`),
       ])
@@ -214,16 +201,15 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
     p.push(passed("seo-noindex"));
   }
 
-  if (site.robotsTxt !== null) {
-    if (robotsBlocksAll(site.robotsTxt)) {
-      f.push(
-        finding("seo-robots-blocks-all", [
-          evRaw(`robots.txt: User-agent: * / Disallow: /`),
-        ])
-      );
-    } else {
-      p.push(passed("seo-robots-blocks-all"));
-    }
+  const pagePath = new URL(finalUrl).pathname;
+  if (!robotsAllows(site.robotsTxt, "Googlebot", pagePath)) {
+    f.push(
+      finding("seo-robots-blocks-all", [
+        ev(`robots.txt forbids Googlebot to read ${pagePath}`, `robots.txt zakazuje Googlebotu číst ${pagePath}`),
+      ])
+    );
+  } else {
+    p.push(passed("seo-robots-blocks-all"));
   }
 
   /* ---- sitemap ---- */
@@ -231,8 +217,8 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
     f.push(
       finding("seo-sitemap-missing", [
         ev(
-          `Checked: ${site.sitemapCheckedUrls.join(", ")} — none returned a valid sitemap.`,
-          `Zkontrolováno: ${site.sitemapCheckedUrls.join(", ")} — žádná adresa nevrátila platnou sitemapu.`
+          `Checked: ${site.sitemapCheckedUrls.join(", ")} – none returned a valid sitemap.`,
+          `Zkontrolováno: ${site.sitemapCheckedUrls.join(", ")} – žádná adresa nevrátila platnou sitemapu.`
         ),
       ])
     );
@@ -319,12 +305,12 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
 
   /* ---- favicon ---- */
   const favicon = $('head link[rel~="icon"], head link[rel="shortcut icon"], head link[rel="apple-touch-icon"]').length;
-  if (favicon === 0) {
+  if (favicon === 0 && !site.faviconIco) {
     f.push(
       finding("seo-favicon-missing", [
         ev(
-          "No <link rel=\"icon\"> found in <head>. (A /favicon.ico file may still exist, but an explicit link is more reliable.)",
-          "V <head> nebyl nalezen <link rel=\"icon\">. (Soubor /favicon.ico může existovat, ale explicitní odkaz je spolehlivější.)"
+          "No <link rel=\"icon\"> in <head> and no /favicon.ico file.",
+          "V <head> není <link rel=\"icon\"> a neexistuje ani soubor /favicon.ico."
         ),
       ])
     );
@@ -375,46 +361,23 @@ export function runSeoChecks(site: SiteSnapshot, perf: PerfMetrics): SeoResult {
     p.push(passed("seo-html-too-large"));
   }
 
-  /* ---- Core Web Vitals (from PSI when available) ---- */
-  if (perf.source === "psi" && perf.performanceScore !== undefined) {
-    if (perf.performanceScore < 50) {
-      f.push(
-        finding("seo-cwv-poor", [
-          ev(
-            `Lighthouse performance score: ${perf.performanceScore}/100.`,
-            `Skóre výkonu Lighthouse: ${perf.performanceScore}/100.`
-          ),
-          ...(perf.lcpMs
-            ? [ev(`Largest Contentful Paint: ${(perf.lcpMs / 1000).toFixed(1)} s (good ≤ 2.5 s).`,
-                 `Largest Contentful Paint: ${(perf.lcpMs / 1000).toFixed(1).replace(".", ",")} s (dobré ≤ 2,5 s).`)]
-            : []),
-          ...(perf.cls !== undefined
-            ? [ev(`Cumulative Layout Shift: ${perf.cls} (good ≤ 0.1).`,
-                 `Cumulative Layout Shift: ${perf.cls} (dobré ≤ 0,1).`)]
-            : []),
-        ])
-      );
-    } else {
-      p.push(passed("seo-cwv-poor"));
-    }
-  }
-  // When PSI is unavailable we skip the CWV check entirely rather than guess —
-  // TTFB and HTML size above are the honestly-measured fallback signals.
-
   /* ---- internal links ---- */
-  const host = new URL(finalUrl).hostname;
+  const bare = (h: string) => h.replace(/^www\./, "");
+  const host = bare(new URL(finalUrl).hostname);
   const internal = $("a[href]")
     .map((_, el) => $(el).attr("href")!)
     .get()
     .filter((href) => {
       try {
         const u = new URL(href, finalUrl);
-        return u.hostname === host && u.pathname !== new URL(finalUrl).pathname;
+        return bare(u.hostname) === host && u.pathname !== new URL(finalUrl).pathname;
       } catch {
         return false;
       }
     });
-  if (internal.length < 3) {
+  if (site.jsRendered) {
+    // unknown: the menu may be added by a script
+  } else if (internal.length < 3) {
     f.push(
       finding("seo-internal-links-few", [
         ev(

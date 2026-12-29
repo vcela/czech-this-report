@@ -16,7 +16,7 @@ import { CARD, Flash, Hidden, fill } from "@/components/account/Ui";
 import { CreditPill } from "@/components/account/CreditPill";
 import { CopyButton } from "@/components/account/CopyButton";
 import { PRICES } from "@/lib/credits";
-import { bandOf } from "@/components/report/ScoreGauge";
+import { bandOf } from "@/components/report/Dial";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ export default async function AiPage(props: Props) {
   const t = dict.account.ai;
   const hidden = <Hidden locale={locale} siteId={site.id} />;
   const ready = aiConfigured();
-  const cost = (n: number) => <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs font-normal">{fill(dict.account.credits.badge, { n })}</span>;
+  const cost = (n: number) => <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-sm font-normal">{fill(dict.account.credits.badge, { n })}</span>;
   const dt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const runs = geoHistory(site.id);
   const latest = runs[0];
@@ -54,7 +54,7 @@ export default async function AiPage(props: Props) {
   const competitors = listCompetitors(site.id);
   const own = siteHistory(site.id, 1)[0];
   const pillars = ["ai", "seo", "a11y"] as const;
-  const inputCls = "w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-foreground placeholder:text-muted/60 focus:border-accent";
+  const inputCls = "field";
 
   return (
     <div>
@@ -121,7 +121,7 @@ export default async function AiPage(props: Props) {
                     <summary className="text-sm text-muted cursor-pointer">{t.showAnswer}</summary>
                     <p className="text-sm whitespace-pre-line mt-2 text-muted">{r.answer}</p>
                     {r.citedUrls.length > 0 && (
-                      <ul className="text-xs mt-2 break-all">
+                      <ul className="text-sm mt-2 wrap-anywhere">
                         {r.citedUrls.map((u) => (
                           <li key={u}><a href={u} rel="noopener nofollow" className="text-accent hover:underline">{u}</a></li>
                         ))}
@@ -177,7 +177,7 @@ export default async function AiPage(props: Props) {
                 <li key={i} className="py-3">
                   <p className="font-semibold">{x.title}</p>
                   <p className="text-sm">{x.reason}</p>
-                  <p className="text-xs text-muted mt-1">
+                  <p className="text-sm text-muted mt-1">
                     {t.types[x.type] ?? x.type} · {t.basis[x.basis] ?? x.basis}
                   </p>
                   {!!x.steps?.length && (
@@ -214,14 +214,14 @@ export default async function AiPage(props: Props) {
           <form action={addCompetitorAction} className="flex gap-2">
             {hidden}
             <label htmlFor="comp-domain" className="sr-only">{t.competitorPlaceholder}</label>
-            <input id="comp-domain" name="domain" placeholder={t.competitorPlaceholder} className="rounded-lg border border-border bg-surface-2 px-3 py-2" />
+            <input id="comp-domain" name="domain" placeholder={t.competitorPlaceholder} className="field" />
             <SubmitButton variant="secondary">{t.competitorAdd}</SubmitButton>
           </form>
         </div>
         {competitors.length === 0 ? (
           <p className="text-muted">{t.noCompetitors}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-muted text-left">
                 <tr>
@@ -244,7 +244,7 @@ export default async function AiPage(props: Props) {
                   <tr key={c.domain}>
                     <td className="py-2 pr-3">
                       {c.domain}
-                      <span className="block text-xs text-muted">{[t.sources[c.source], c.reason].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-sm text-muted">{[t.sources[c.source], c.reason].filter(Boolean).join(" · ")}</span>
                     </td>
                     <td className="py-2 px-2 text-right">
                       {c.report ? <Link href={`/${locale}/report/${c.report.id}`} className="hover:underline">{score(c.report.overall)}</Link> : score(undefined)}

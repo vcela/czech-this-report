@@ -21,14 +21,14 @@ export default async function SiteLayout(props: {
   const base = `/${locale}/dashboard/${site.id}`;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12">
-      <Link href={`/${locale}/dashboard`} className="text-sm text-muted hover:text-foreground">
-        ← {t.back}
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <Link href={`/${locale}/dashboard`} className="text-sm text-muted underline-offset-4 hover:text-foreground hover:underline">
+        {t.back}
       </Link>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-3 mb-6">
-        <h1 className="text-3xl font-bold break-all">
+        <h1 className="wrap-anywhere text-3xl font-bold tracking-tight">
           <a href={site.url} target="_blank" rel="noopener noreferrer" className="hover:text-accent hover:underline">
-            {site.host} <span aria-hidden className="text-muted text-xl">↗</span>
+            {site.host}
           </a>
         </h1>
         <p className={`text-sm ${site.verified_at ? "text-score-green" : "text-score-orange"}`}>

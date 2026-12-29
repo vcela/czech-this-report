@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Date these terms were last edited. Bump it whenever the copy changes. */
-const UPDATED = "2026-12-22";
+const UPDATED = "2026-12-29";
 
 const content: Record<Locale, LegalContent> = {
   en: {
@@ -25,7 +25,7 @@ const content: Record<Locale, LegalContent> = {
       {
         h: "What you get",
         body: [
-          "A free automated audit of a public web page: AI visibility, SEO, accessibility and speed. No sign-up is needed. The service is provided as it is — it may be unavailable, change or end.",
+          "A free automated audit of a public web page: AI visibility, SEO, accessibility and speed. No sign-up is needed. The service is provided as it is – it may be unavailable, change or end.",
           "The report is information, not a promise. Automated checks find only part of the problems, some results are estimates (the report marks them), and nobody can guarantee a position in a search engine or a mention by an AI assistant. The findings on accessibility and cookies are not legal advice.",
         ],
       },
@@ -50,13 +50,17 @@ const content: Record<Locale, LegalContent> = {
         h: "Visitor statistics: data processing agreement",
         body: [
           "If you put our measuring code or crawler log on your website, you are the controller of your visitors' personal data and we are your processor. This section is the agreement required by Article 28 of the GDPR. It lasts for as long as the website stays in your account.",
-          "What we process: pages viewed, the referring address, campaign tags, on-site searches, form submissions (that one was sent, not what was in it), conversions and their value, screen size, and a visitor identifier — a daily changing anonymous hash or, with consent, a random identifier. The IP address and browser type are used to calculate the hash and are not stored. The data concerns visitors to your website and its purpose is to give you statistics.",
+          "What we process: pages viewed, the referring address, campaign tags, on-site searches, form submissions (that one was sent, not what was in it), conversions and their value, screen size, and a visitor identifier – a daily changing anonymous hash or, with consent, a random identifier. The IP address and browser type are used to calculate the hash and are not stored. The data concerns visitors to your website and its purpose is to give you statistics.",
           "We process the data only on your instructions, which are these terms and your settings, and tell you if we think an instruction breaks the law. Everyone with access to the data is bound by confidentiality. We protect the data with encrypted transfer, restricted access and separation of accounts.",
           "You agree to our use of Railway Corporation (hosting) as a sub-processor. We will e-mail you before adding or replacing one, and you can object by removing the code. Sub-processors are bound by the same data protection duties, and transfers outside the EU rely on the safeguards described in the privacy policy.",
           "We help you answer your visitors' requests and meet your duties on security, breach reporting and impact assessments. We report a personal data breach to you without undue delay after we learn of it. On request we give you the information needed to show that these duties are met and allow an audit.",
           "The statistics are deleted after 25 months, or as soon as you remove the website from your account. Download anything you want to keep first.",
           "You are responsible for telling your visitors about the measuring and for calling the consent command only after they have really agreed.",
         ],
+      },
+      {
+        h: "Waitlist for monitoring",
+        body: ["Joining the waitlist is free and is not an order. The prices shown there are preliminary. If the service opens, we will write to you with the final terms and you decide then."],
       },
       {
         h: "Donations",
@@ -87,7 +91,7 @@ const content: Record<Locale, LegalContent> = {
       {
         h: "Co dostanete",
         body: [
-          "Bezplatný automatický audit veřejné webové stránky: viditelnost v AI, SEO, přístupnost a rychlost. Registrace není potřeba. Službu poskytujeme tak, jak je — může mít výpadek, změnit se nebo skončit.",
+          "Bezplatný automatický audit veřejné webové stránky: viditelnost v AI, SEO, přístupnost a rychlost. Registrace není potřeba. Službu poskytujeme tak, jak je – může mít výpadek, změnit se nebo skončit.",
           "Report je informace, ne slib. Automatické kontroly najdou jen část problémů, některé výsledky jsou odhady (report je označuje) a pozici ve vyhledávači ani zmínku od AI asistenta nemůže zaručit nikdo. Zjištění o přístupnosti a cookies nejsou právní poradenství.",
         ],
       },
@@ -112,13 +116,17 @@ const content: Record<Locale, LegalContent> = {
         h: "Statistiky návštěvnosti: smlouva o zpracování údajů",
         body: [
           "Pokud na svůj web vložíte náš měřicí kód nebo záznam robotů, jste správcem osobních údajů svých návštěvníků a my jsme váš zpracovatel. Tato část je smlouvou podle článku 28 GDPR. Platí po dobu, kdy je web ve vašem účtu.",
-          "Co zpracováváme: zobrazené stránky, odkazující adresu, značky kampaní, hledání na webu, odeslání formuláře (že k němu došlo, ne co v něm bylo), konverze a jejich hodnotu, velikost obrazovky a identifikátor návštěvníka — anonymní otisk, který se každý den mění, nebo se souhlasem náhodný identifikátor. IP adresa a typ prohlížeče slouží k výpočtu otisku a neukládají se. Údaje se týkají návštěvníků vašeho webu a účelem je poskytnout vám statistiky.",
+          "Co zpracováváme: zobrazené stránky, odkazující adresu, značky kampaní, hledání na webu, odeslání formuláře (že k němu došlo, ne co v něm bylo), konverze a jejich hodnotu, velikost obrazovky a identifikátor návštěvníka – anonymní otisk, který se každý den mění, nebo se souhlasem náhodný identifikátor. IP adresa a typ prohlížeče slouží k výpočtu otisku a neukládají se. Údaje se týkají návštěvníků vašeho webu a účelem je poskytnout vám statistiky.",
           "Údaje zpracováváme jen podle vašich pokynů, kterými jsou tyto podmínky a vaše nastavení, a upozorníme vás, pokud by podle nás pokyn porušoval zákon. Každý, kdo má k údajům přístup, je vázán mlčenlivostí. Údaje chráníme šifrovaným přenosem, omezeným přístupem a oddělením účtů.",
           "Souhlasíte s tím, že jako dalšího zpracovatele používáme Railway Corporation (hosting). Než přidáme nebo vyměníme dalšího, napíšeme vám e-mail a vy můžete vznést námitku tím, že kód odeberete. Další zpracovatelé mají stejné povinnosti při ochraně údajů a předání mimo EU stojí na zárukách popsaných v zásadách ochrany osobních údajů.",
           "Pomůžeme vám vyřídit žádosti návštěvníků a splnit povinnosti v oblasti zabezpečení, ohlašování incidentů a posouzení vlivu. Porušení zabezpečení osobních údajů vám ohlásíme bez zbytečného odkladu poté, co se o něm dozvíme. Na žádost vám dáme informace potřebné k doložení těchto povinností a umožníme audit.",
           "Statistiky se mažou po 25 měsících, nebo hned poté, co web z účtu odeberete. Co si chcete nechat, si předtím uložte.",
           "Vy odpovídáte za to, že návštěvníky o měření informujete a že příkaz se souhlasem voláte, až když opravdu souhlasili.",
         ],
+      },
+      {
+        h: "Čekací listina hlídání webů",
+        body: ["Přidání na čekací listinu je zdarma a není to objednávka. Ceny, které tam uvádíme, jsou předběžné. Až se služba otevře, napíšeme vám konečné podmínky a rozhodnete se až potom."],
       },
       {
         h: "Příspěvky",

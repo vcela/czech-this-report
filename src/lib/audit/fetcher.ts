@@ -38,7 +38,6 @@ export interface FetchedPage {
   headers: Record<string, string>;
   ttfbMs: number;
   htmlBytes: number;
-  redirectedToHttps: boolean;
   /** Names of cookies the server set on this request — i.e. before any consent. */
   setCookieNames: string[];
 }
@@ -53,6 +52,38 @@ export interface SiteSnapshot {
   sitemapCheckedUrls: string[]; // locations we tried
   llmsTxt: string | null;
   httpRedirects: boolean | null; // does http:// redirect to https:// (null = not applicable/unknown)
+  faviconIco: boolean; // does /favicon.ico exist
+  jsRendered: boolean;
+}
+
+const WALL =
+  /_cf_chl_opt|challenge-platform\/h\/|cf-browser-verification|<title>\s*(Just a moment|Attention Required|Access Denied|Pardon Our Interruption)|captcha-delivery\.com|px-captcha|_Incapsula_Resource|sgcaptcha/i;
+
+/** The server answered our bot with a refusal or a "prove you're human" page instead of the site. */
+export function isBotWall(page: FetchedPage): boolean {
+  if (page.headers["cf-mitigated"] === "challenge") return true;
+  if ([401, 403, 429].includes(page.status)) return true;
+  // Normal pages behind Cloudflare may load its script too, so only short pages count.
+  return page.htmlBytes < 60_000 && WALL.test(page.html);
+}
+
+/** Text as a reader sees it, with a space between neighbouring elements. */
+export function visibleText($: cheerio.CheerioAPI): string {
+  const out: string[] = [];
+  const skip = new Set(["script", "style", "noscript", "svg", "template", "iframe"]);
+  const stack = [...$("body").toArray()] as unknown as { type: string; data?: string; name?: string; children?: unknown[] }[];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (n.type === "text") out.push(n.data ?? "");
+    else if (n.children && !skip.has(n.name ?? "")) for (let i = n.children.length - 1; i >= 0; i--) stack.push(n.children[i] as (typeof stack)[number]);
+  }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** An almost empty page with an app shell: the content exists only after JavaScript runs. */
+export function isJsRendered($: cheerio.CheerioAPI): boolean {
+  if (!$("script[src]").length || visibleText($).split(" ").length > 60) return false;
+  return $("#root, #app, #__next, #__nuxt, #___gatsby, app-root, [ng-version], [data-reactroot]").length > 0 || $("script[src]").length > 5;
 }
 
 async function timedFetch(
@@ -121,9 +152,9 @@ async function fetchPage(url: string): Promise<FetchedPage> {
   const { text: html, bytes } = await textCapped(res, MAX_HTML_BYTES);
   const headers: Record<string, string> = {};
   res.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
-  // Keep the reported size honest when we truncated: trust content-length if the
-  // server sent one, otherwise report what we actually read.
-  const declared = Number(res.headers.get("content-length"));
+  // content-length is the compressed size when the body is compressed, so it is
+  // only used (for a truncated page) when the server sent the page uncompressed.
+  const declared = res.headers.get("content-encoding") ? 0 : Number(res.headers.get("content-length"));
   const setCookieNames = res.headers
     .getSetCookie()
     .map((c) => c.split("=", 1)[0].trim())
@@ -135,8 +166,7 @@ async function fetchPage(url: string): Promise<FetchedPage> {
     html,
     headers,
     ttfbMs,
-    htmlBytes: Number.isFinite(declared) && declared > 0 ? declared : bytes,
-    redirectedToHttps: (res.url || url).startsWith("https://"),
+    htmlBytes: Math.max(bytes, declared || 0),
     setCookieNames: [...new Set(setCookieNames)],
   };
 }
@@ -167,58 +197,80 @@ export function extractSitemapsFromRobots(robots: string, origin: string): strin
   return out;
 }
 
-/** `onPage` runs as soon as the page itself is in, before robots.txt and sitemaps. */
-export async function fetchSite(requestedUrl: string, onPage?: (page: FetchedPage) => void): Promise<SiteSnapshot> {
-  const page = await fetchPage(requestedUrl);
-  onPage?.(page);
-  const origin = new URL(page.finalUrl).origin;
+async function headOk(url: string): Promise<boolean> {
+  try {
+    const res = await timedFetch(url, undefined, 6000);
+    await res.body?.cancel();
+    return res.ok && !/html/i.test(res.headers.get("content-type") ?? "");
+  } catch {
+    return false;
+  }
+}
 
-  const [robotsRes, llmsRes, httpProbe] = await Promise.all([
+async function isSitemap(url: string): Promise<boolean> {
+  try {
+    const res = await timedFetch(url, undefined, 8000);
+    if (!res.ok) return false;
+    // only the opening tag matters, so never buffer a multi-MB sitemap
+    const { text, bytes } = await textCapped(res, 8_000);
+    if (/<(urlset|sitemapindex)[\s>]/i.test(text)) return true;
+    // a .gz file served as a file: we don't unpack it, the gzip signature is enough
+    return url.endsWith(".gz") && bytes > 2 && /gzip|octet-stream/i.test(res.headers.get("content-type") ?? "");
+  } catch {
+    return false;
+  }
+}
+
+/** Everything next to the page itself; needs only the origin, so it can run alongside the page. */
+function fetchExtras(origin: string) {
+  return Promise.all([
     fetchTextIfOk(origin + "/robots.txt"),
     fetchTextIfOk(origin + "/llms.txt"),
-    // does plain-http redirect to https?
+    headOk(origin + "/favicon.ico"),
+    // does plain http redirect to https?
     (async (): Promise<boolean | null> => {
+      const httpUrl = origin.replace(/^https:/, "http:");
+      if (httpUrl === origin) return null; // served over http already
       try {
-        const httpUrl = origin.replace(/^https:/, "http:");
-        if (httpUrl === origin) return null; // site is served over http already
         const res = await timedFetch(httpUrl, { method: "HEAD" }, 8000);
-        return (res.url || "").startsWith("https://");
+        if ((res.url || "").startsWith("https://")) return true;
+        return res.ok ? false : null; // an error page says nothing about redirects
       } catch {
         return null;
       }
     })(),
   ]);
+}
 
-  // Candidate sitemap locations: from robots.txt, plus the default path
-  const candidates = new Set<string>(
-    robotsRes.text ? extractSitemapsFromRobots(robotsRes.text, origin) : []
-  );
-  candidates.add(origin + "/sitemap.xml");
+/** `onPage` runs as soon as the page itself is in, before robots.txt and sitemaps. */
+export async function fetchSite(requestedUrl: string, onPage?: (page: FetchedPage) => void): Promise<SiteSnapshot> {
+  const guess = new URL(requestedUrl).origin;
+  const early = fetchExtras(guess);
+  early.catch(() => {});
+  const page = await fetchPage(requestedUrl);
+  onPage?.(page);
+  const origin = new URL(page.finalUrl).origin;
 
-  const checked = [...candidates].slice(0, 3);
-  const results = await Promise.all(
-    checked.map(async (u) => {
-      try {
-        const res = await timedFetch(u, { method: "GET" }, 8000);
-        if (!res.ok) return null;
-        // only the opening tag matters — never buffer a multi-MB sitemap
-        const { text: head } = await textCapped(res, 8_000);
-        return /<(urlset|sitemapindex)[\s>]/i.test(head) ? u : null;
-      } catch {
-        return null;
-      }
-    })
-  );
+  // Usually the address was right and the files are already here; after a redirect
+  // to another host (www, https) they have to be read from the real one.
+  const [robotsRes, llmsRes, faviconIco, httpRedirects] = await (origin === guess ? early : fetchExtras(origin));
+
+  const fromRobots = robotsRes.text ? extractSitemapsFromRobots(robotsRes.text, origin) : [];
+  const checked = [...new Set(fromRobots.length ? fromRobots.slice(0, 3) : [`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/wp-sitemap.xml`])];
+  const found = await Promise.all(checked.map(isSitemap));
+  const $ = cheerio.load(page.html);
 
   return {
     requestedUrl,
     page,
-    $: cheerio.load(page.html),
+    $,
     robotsTxt: robotsRes.text,
     robotsStatus: robotsRes.status,
-    sitemapUrls: results.filter((r): r is string => r !== null),
+    sitemapUrls: checked.filter((_, i) => found[i]),
     sitemapCheckedUrls: checked,
     llmsTxt: llmsRes.text,
-    httpRedirects: httpProbe,
+    httpRedirects,
+    faviconIco,
+    jsRendered: isJsRendered($),
   };
 }

@@ -1,5 +1,10 @@
 export type Pillar = "ai" | "seo" | "a11y";
 
+/** Real phases of an audit, in order; the form shows them as they happen. */
+export type AuditStep = "page" | "files" | "content" | "a11y";
+
+export type AuditErrorCode = "invalid-url" | "site-error" | "unreachable" | "blocked" | "not-html";
+
 export type Priority = "critical" | "high" | "medium" | "low";
 
 export type Role =
@@ -66,13 +71,27 @@ export interface PillarScore {
   counts: Record<Priority, number>;
 }
 
+/** What real Chrome visitors experienced over 28 days (Chrome UX Report, 75th percentile). */
+export interface FieldMetrics {
+  category: "FAST" | "AVERAGE" | "SLOW";
+  /** "origin" = too little traffic on this page, so the numbers are for the whole site */
+  scope: "page" | "origin";
+  lcpMs?: number;
+  inpMs?: number;
+  cls?: number;
+}
+
 export interface PerfMetrics {
-  source: "psi" | "basic";
+  /** "pending" = the report is out, PageSpeed is still running */
+  source: "psi" | "basic" | "pending";
   ttfbMs?: number;
   htmlBytes?: number;
   lcpMs?: number;
   cls?: number;
+  /** Only in reports made before 2027; it really held the blocking time. */
   inpMs?: number;
+  tbtMs?: number;
+  field?: FieldMetrics;
   performanceScore?: number; // 0-100 from Lighthouse
   requestCounts?: { scripts: number; stylesheets: number; images: number };
 }
@@ -83,6 +102,8 @@ export interface A11ySummary {
   /** rough conformance estimate based on automated checks only */
   conformance: "below-a" | "a" | "aa" | "unknown";
   automatedCoverageNote: true;
+  /** contrast and tap-target size were measured in a real browser (PageSpeed) */
+  browserChecked?: boolean;
 }
 
 export interface Report {
@@ -100,4 +121,6 @@ export interface Report {
   /** id of the previous report if this was a re-scan */
   prevId?: string;
   durationMs: number;
+  /** content appears only after JavaScript runs, so text checks were skipped */
+  jsRendered?: boolean;
 }

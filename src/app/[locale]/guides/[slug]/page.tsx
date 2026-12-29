@@ -68,11 +68,11 @@ export default async function GuidePage(props: Props) {
           </section>
         ))}
       </div>
-      <div className="mt-12 rounded-xl border border-accent/40 bg-surface p-6 text-center">
+      <div className="mt-12 sheet p-6 text-center">
         <p className="mb-4 font-medium">{dict.home.heroSubtitle}</p>
         <Link
           href={`/${locale}`}
-          className="inline-block rounded-lg bg-accent text-accent-contrast font-semibold px-6 py-3 hover:bg-accent-strong transition-colors"
+          className="btn btn-main"
         >
           {dict.home.submit}
         </Link>

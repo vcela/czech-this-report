@@ -64,7 +64,7 @@ export default function proxy(request: NextRequest) {
       login.search = "";
       return NextResponse.redirect(login, 307);
     }
-    const perRequest = section === "dashboard" || section === "login" || section === "report";
+    const perRequest = section === "dashboard" || section === "login" || section === "report" || section === "r";
     const policy = csp(perRequest ? btoa(crypto.randomUUID()) : null);
     const headers = new Headers(request.headers);
     // Next reads the nonce from here and puts it on its own scripts.

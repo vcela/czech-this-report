@@ -3,38 +3,31 @@ import type { Locale } from "@/lib/i18n";
 import { otherLocale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { LocaleSwitch } from "./LocaleSwitch";
+import { NavMenu } from "./NavMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const n = dict.nav;
   return (
-    <header className="no-print border-b border-border bg-surface sticky top-0 z-40">
-      <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link
-          href={`/${locale}`}
-          className="font-bold text-lg tracking-tight text-foreground hover:text-accent transition-colors"
-        >
-          Czech Th<span className="text-accent">!</span>s{" "}
-          <span className="font-normal text-muted">Report</span>
+    <header className="no-print sticky top-0 z-40 border-b border-border bg-surface">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4 sm:gap-2">
+        <Link href={`/${locale}`} className="mr-auto whitespace-nowrap py-2 text-lg font-bold tracking-tight lg:mr-6">
+          Czech Th!s <span className="font-medium text-muted">Report</span>
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm ml-auto">
-          <Link className="text-muted hover:text-foreground transition-colors py-1" href={`/${locale}`}>
-            {dict.nav.home}
-          </Link>
-          <Link className="text-muted hover:text-foreground transition-colors py-1" href={`/${locale}/methodology`}>
-            {dict.nav.methodology}
-          </Link>
-          <Link className="text-muted hover:text-foreground transition-colors py-1" href={`/${locale}/guides`}>
-            {dict.nav.guides}
-          </Link>
-          <Link className="text-muted hover:text-foreground transition-colors py-1" href={`/${locale}/about`}>
-            {dict.nav.about}
-          </Link>
-          <LocaleSwitch
-            current={locale}
-            other={otherLocale(locale)}
-            label={dict.nav.switchLocale}
-            shortLabel={dict.nav.switchLocaleShort}
-          />
-        </nav>
+        <NavMenu
+          labels={{ nav: n.main, open: n.openMenu, close: n.closeMenu }}
+          items={[
+            { href: `/${locale}`, label: n.home },
+            { href: `/${locale}/monitoring`, label: n.monitoring },
+            { href: `/${locale}/guides`, label: n.guides },
+            { href: `/${locale}/methodology`, label: n.methodology },
+            { href: `/${locale}/about`, label: n.about },
+          ]}
+        />
+        <div className="flex items-center lg:ml-auto">
+          <LocaleSwitch current={locale} other={otherLocale(locale)} label={n.switchLocale} />
+          <ThemeToggle labels={{ toDark: n.toDark, toLight: n.toLight }} />
+        </div>
       </div>
     </header>
   );

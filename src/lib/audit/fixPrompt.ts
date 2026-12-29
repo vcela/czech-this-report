@@ -1,6 +1,6 @@
-import type { UiFinding } from "@/components/report/FindingsExplorer";
+import type { UiFinding } from "@/components/report/FindingsList";
 import type { Locale } from "@/lib/i18n";
-import { getDict } from "@/lib/i18n/dictionaries";
+import { getDict, type Dictionary } from "@/lib/i18n/dictionaries";
 import { CATALOG, ROLE_INFO } from "./catalog";
 import type { Report } from "./types";
 
@@ -17,6 +17,8 @@ export interface FixPromptLabels {
   lead: string;
   /** Ground rules the assistant must follow (honesty, scope, ask-before-guess). */
   rules: string;
+  /** Measured speed and what could not be checked; printed above the findings. */
+  measuredHeading: string;
   /** Heading printed above the numbered findings list. */
   findingsHeading: string;
   /** Printed instead of the list when there is nothing actionable. */
@@ -52,7 +54,7 @@ function confidenceLabel(f: UiFinding, L: FixPromptLabels): string {
  * Turn a report's findings into a single self-contained prompt that a user can
  * paste into an AI coding assistant (Claude Code, Cursor, …) to fix the issues.
  */
-export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptLabels): string {
+export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptLabels, measured: string[] = []): string {
   const lead = L.lead.replaceAll("{url}", url);
 
   if (findings.length === 0) {
@@ -82,7 +84,8 @@ export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptL
     return lines.join("\n");
   });
 
-  return [lead, "", L.rules, "", L.findingsHeading, "", blocks.join("\n\n"), "", L.closing].join("\n");
+  const context = measured.length ? [L.measuredHeading, ...measured.map((m) => `- ${m}`), ""] : [];
+  return [lead, "", L.rules, "", ...context, L.findingsHeading, "", blocks.join("\n\n"), "", L.closing].join("\n");
 }
 
 export function toUiFindings(report: Report, locale: Locale): UiFinding[] {
@@ -104,12 +107,37 @@ export function toUiFindings(report: Report, locale: Locale): UiFinding[] {
   });
 }
 
+/** Speed numbers and the report's blind spots, so the assistant neither invents nor assumes them. */
+function measuredLines(report: Report, t: Dictionary["report"], locale: Locale): string[] {
+  const p = report.perf;
+  const n = (v: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(v);
+  const list = (x: { lcpMs?: number; inpMs?: number; tbtMs?: number; cls?: number }) =>
+    [
+      x.lcpMs !== undefined && `LCP ${n(x.lcpMs / 1000, 1)} s`,
+      x.inpMs !== undefined && `INP ${n(x.inpMs)} ms`,
+      x.tbtMs !== undefined && `TBT ${n(x.tbtMs)} ms`,
+      x.cls !== undefined && `CLS ${n(x.cls, 2)}`,
+    ].filter(Boolean);
+  const F = t.fixPrompt;
+  const out: string[] = [];
+  if (p.source === "psi") out.push(`${F.speedLab}: ${[`${p.performanceScore}/100`, ...list({ ...p, inpMs: undefined })].join(", ")}`);
+  else out.push(F.speedMissing);
+  if (p.field) out.push(`${F.speedField}: ${list(p.field).join(", ")}`);
+  if (p.ttfbMs !== undefined) out.push(`${t.perf.ttfb}: ${n(p.ttfbMs)} ms`);
+  if (p.htmlBytes !== undefined) out.push(`${t.perf.htmlSize}: ${n(p.htmlBytes / 1024)} kB`);
+  out.push(`${t.conformance.title}: ${t.conformance[report.a11y.conformance]}`);
+  if (!report.a11y.browserChecked) out.push(F.noContrast);
+  if (report.jsRendered) out.push(F.jsNote);
+  return out;
+}
+
 /** The full "fix it with AI" prompt for a stored report, in the given language. */
 export function reportFixPrompt(report: Report, locale: Locale, findings = toUiFindings(report, locale)): string {
   const t = getDict(locale).report;
   return buildFixPrompt(report.finalUrl, findings, {
     lead: t.fixPrompt.lead,
     rules: t.fixPrompt.rules,
+    measuredHeading: t.fixPrompt.measuredHeading,
     findingsHeading: t.fixPrompt.findingsHeading,
     noFindings: t.fixPrompt.noFindings,
     whyLabel: t.fixPrompt.whyLabel,
@@ -123,5 +151,5 @@ export function reportFixPrompt(report: Report, locale: Locale, findings = toUiF
     closing: t.fixPrompt.closing,
     priorities: t.priorities,
     pillarNames: t.pillarNames,
-  });
+  }, measuredLines(report, t, locale));
 }
