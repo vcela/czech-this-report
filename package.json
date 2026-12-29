@@ -12,6 +12,7 @@
     "test:traffic": "tsc src/lib/traffic.ts src/lib/traffic.test.ts --outDir .tmp-test/traffic --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/traffic",
     "test:address": "tsc src/lib/siteAddress.test.ts --outDir .tmp-test/address --rootDir src --strict --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/address/lib/siteAddress.test.js",
     "test:uptime": "tsc src/lib/uptime.ts src/lib/uptime.test.ts --outDir .tmp-test/uptime --rootDir src --strict --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/uptime/lib/uptime.test.js",
+    "test:mails": "tsc src/lib/mails.test.ts --outDir .tmp-test/mails --rootDir src --strict --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/mails/lib/mails.test.js",
     "test:ssrf": "tsc src/lib/audit/safeFetch.test.ts --outDir .tmp-test/ssrf --strict --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/ssrf/safeFetch.test.js",
     "test:recommend": "tsc src/lib/recommend.ts src/lib/recommend.test.ts --outDir .tmp-test/recommend --rootDir src --strict --module commonjs --target es2022 --esModuleInterop --skipLibCheck && node --test .tmp-test/recommend/lib/recommend.test.js"
   },

@@ -45,6 +45,7 @@ test("one e-mail lists everything that changed and what is still down", () => {
   const down = buildAlertMail([site("a.cz"), site("b.cz")], [], [], now);
   assert.match(down.subject, /Nedostupné weby: 2 .* 2 sites down/);
   assert.match(down.text, /Nově nedostupné:\n- a\.cz \(HTTP 503\)\n- b\.cz/);
+  assert.match(down.html, /b\.cz[\s\S]*HTTP 503/);
   assert.doesNotMatch(down.text, /Stále nedostupné|Zase běží/);
   const up = buildAlertMail([], [site("a.cz")], [site("b.cz")], now);
   assert.match(up.subject, /a\.cz zase běží, stále nedostupné: 1/);

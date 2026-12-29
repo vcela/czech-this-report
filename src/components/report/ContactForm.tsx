@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n";
 
 export interface ContactLabels {
   title: string;
@@ -19,12 +20,14 @@ export interface ContactLabels {
 
 export function ContactForm({
   labels,
+  locale,
   reportId,
   contactEmail,
   privacyLink,
   wordpress,
 }: {
   labels: ContactLabels;
+  locale: Locale;
   reportId?: string;
   contactEmail: string;
   privacyLink: { href: string; label: string };
@@ -46,6 +49,7 @@ export function ContactForm({
           email: fd.get("email"),
           message: fd.get("message"),
           website: fd.get("website"), // honeypot
+          locale,
           reportId,
         }),
       });

@@ -81,7 +81,7 @@ export default async function AboutPage(props: Props) {
         </section>
       )}
 
-      <ContactForm labels={dict.report.hire} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
+      <ContactForm locale={locale} labels={dict.report.hire} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
     </div>
   );
 }

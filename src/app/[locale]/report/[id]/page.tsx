@@ -166,7 +166,7 @@ export default async function ReportPage(props: Props) {
       />
 
       <div className="no-print mt-20 space-y-16">
-        <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} wordpress={!!report.wordpress} />
+        <ContactForm locale={locale} labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} wordpress={!!report.wordpress} />
         <section className="flex flex-wrap items-center gap-x-10 gap-y-5 border-y border-border py-10">
           <div className="min-w-64 flex-1">
             <h2 className="text-2xl font-bold">{dict.home.monitoringTitle}</h2>
