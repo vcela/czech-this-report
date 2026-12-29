@@ -128,6 +128,11 @@ function measuredLines(report: Report, t: Dictionary["report"], locale: Locale):
   out.push(`${t.conformance.title}: ${t.conformance[report.a11y.conformance]}`);
   if (!report.a11y.browserChecked) out.push(F.noContrast);
   if (report.jsRendered) out.push(F.jsNote);
+  const wp = report.wordpress;
+  if (wp) {
+    out.push(`${F.wordpress}: ${[wp.version ? `${wp.version}${wp.versionStatus ? ` (${F.wpStatus[wp.versionStatus]})` : ""}` : F.wpNoVersion, wp.theme && `${F.wpTheme}: ${wp.theme}`, wp.plugins.length > 0 && `${F.wpPlugins}: ${wp.plugins.join(", ")}`].filter(Boolean).join("; ")}`);
+    out.push(F.wpRule);
+  }
   return out;
 }
 

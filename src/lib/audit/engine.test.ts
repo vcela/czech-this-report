@@ -9,6 +9,7 @@ import { finding } from "./build";
 import { runAiChecks } from "./checks/ai";
 import { runA11yChecks } from "./checks/a11y";
 import { isBotWall, isJsRendered, type FetchedPage, type SiteSnapshot } from "./fetcher";
+import { detectWordPress, versionStatus } from "./wordpress";
 import type { Report } from "./types";
 
 test("robots.txt follows RFC 9309", () => {
@@ -95,4 +96,22 @@ test("PageSpeed data completes a report once, and twice changes nothing", () => 
   assert.deepEqual(once.findings.map((f) => f.checkId).sort(), ["a11y-contrast", "seo-cwv-poor"]);
   assert.equal(once.a11y.conformance, "a");
   assert.deepEqual(applyPsi(once, psi), once);
+});
+
+test("WordPress is recognised from the site's own files only", async () => {
+  const wp = (html: string, headers = {}) => detectWordPress(page(html, { headers }), cheerio.load(html));
+  assert.deepEqual(
+    wp(`<meta name="generator" content="WordPress 6.4.2"><link rel="stylesheet" href="/wp-content/themes/astra/style.css">
+        <script src="https://www.example.com/wp-content/plugins/elementor/a.js?ver=3"></script><script src="https://cdn.example.com/wp-content/plugins/contact-form-7/b.js"></script>`),
+    { version: "6.4.2", theme: "astra", plugins: ["contact-form-7", "elementor"] }
+  );
+  assert.equal(wp(`<img src="https://jiny-web.cz/wp-content/plugins/x/a.png"><p>/wp-content/plugins/y/</p>`), null);
+  assert.equal(wp(`<meta name="generator" content="Joomla! 5">`), null);
+  assert.deepEqual(wp("<p>x</p>", { link: '<https://example.com/wp-json/>; rel="https://api.w.org/"' }), { version: undefined, theme: undefined, plugins: [] });
+  assert.equal(wp(`<script src="/wp-includes/js/a.js"></script>`)?.version, undefined);
+
+  const list = async () => new Response(JSON.stringify({ "6.4.2": "insecure", "7.1.2": "latest" }));
+  assert.equal(await versionStatus("6.4.2", list), "insecure");
+  assert.equal(await versionStatus("9.9", list), undefined);
+  assert.equal(await versionStatus("6.4.2", async () => { throw new Error("down"); }), undefined);
 });

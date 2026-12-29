@@ -106,6 +106,17 @@ export interface A11ySummary {
   browserChecked?: boolean;
 }
 
+/** What the page itself reveals about the WordPress it runs on. Not part of the score. */
+export interface WordPressInfo {
+  /** Only when the site prints it. */
+  version?: string;
+  /** Verdict of WordPress.org; missing when the version is unknown or the service didn't answer. */
+  versionStatus?: "latest" | "outdated" | "insecure";
+  theme?: string;
+  /** Folder names of plugins whose files the page loads; there are usually more on the server. */
+  plugins: string[];
+}
+
 export interface Report {
   id: string;
   url: string;
@@ -123,4 +134,6 @@ export interface Report {
   durationMs: number;
   /** content appears only after JavaScript runs, so text checks were skipped */
   jsRendered?: boolean;
+  /** Missing = not WordPress, or a report made before 30 December 2026. */
+  wordpress?: WordPressInfo;
 }

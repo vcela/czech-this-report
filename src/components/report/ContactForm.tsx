@@ -9,6 +9,7 @@ export interface ContactLabels {
   email: string;
   message: string;
   messagePrefill: string;
+  messagePrefillWp: string;
   send: string;
   sending: string;
   sent: string;
@@ -21,11 +22,13 @@ export function ContactForm({
   reportId,
   contactEmail,
   privacyLink,
+  wordpress,
 }: {
   labels: ContactLabels;
   reportId?: string;
   contactEmail: string;
   privacyLink: { href: string; label: string };
+  wordpress?: boolean;
 }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
@@ -106,7 +109,7 @@ export function ContactForm({
               name="message"
               required
               rows={4}
-              defaultValue={labels.messagePrefill}
+              defaultValue={wordpress ? labels.messagePrefillWp : labels.messagePrefill}
               className="field"
             />
           </div>
