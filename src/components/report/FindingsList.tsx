@@ -22,6 +22,9 @@ export interface UiFinding {
   wcag?: string;
 }
 
+/** The WordPress check has findings outside the three areas of the audit. */
+export type CardFinding = Omit<UiFinding, "pillar"> & Partial<Pick<UiFinding, "pillar">>;
+
 type Labels = Pick<Dictionary["report"], "groups" | "filters" | "finding" | "pillarNames" | "priorities" | "nothingInFilter" | "progress">;
 
 const GROUPS = [
@@ -47,7 +50,7 @@ export function FindingCard({
   open,
   forClient,
 }: {
-  f: UiFinding;
+  f: CardFinding;
   labels: Omit<Labels, "nothingInFilter" | "progress" | "filters" | "groups">;
   tick?: { on: boolean; toggle: () => void; label: string; text?: string };
   open?: boolean;
@@ -71,10 +74,13 @@ export function FindingCard({
             <span className={`block font-semibold leading-snug group-hover:text-accent ${done ? "text-muted line-through" : ""}`}>{f.title}</span>
             <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               {f.priority === "critical" && <span className="font-semibold text-score-red">{labels.priorities.critical}</span>}
-              <span className="inline-flex items-center gap-1.5">
-                <PillarIcon pillar={f.pillar} className="h-4 w-4" />
-                {labels.pillarNames[f.pillar]}
-              </span>
+              {f.pillar && (
+                <span className="inline-flex items-center gap-1.5">
+                  <PillarIcon pillar={f.pillar} className="h-4 w-4" />
+                  {labels.pillarNames[f.pillar]}
+                </span>
+              )}
+              {!f.pillar && f.priority !== "critical" && labels.priorities[f.priority]}
               {f.quickWin && <span className="font-medium text-score-green">{t.quickWin}</span>}
               {f.confidence !== "measured" && <span title={t.estimatedTip}>{f.confidence === "estimated" ? t.estimated : t.notTested}</span>}
             </span>

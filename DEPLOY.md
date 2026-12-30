@@ -13,6 +13,7 @@ npm run lint
 npm run test:cookies && npm run test:traffic && npm run test:address
 npm run test:uptime && npm run test:recommend && npm run test:ssrf
 npm run test:engine  # pravidla auditu
+npm run test:wordpress
 ```
 
 ## Data
@@ -40,6 +41,12 @@ Popis je v `.env.example`: `NEXT_PUBLIC_SITE_URL`, `DATA_DIR`, `RESEND_API_KEY`,
   rychlost, kontrast i náhled z telefonu. Když klíč vyprší, v logu je `PageSpeed failed` s důvodem.
 - `OPENAI_MODEL` nech prázdný, výchozí model je v `src/lib/ai.ts`. Starý model tu způsobí chyby všech funkcí s AI.
 - `AUDIT_ALLOW_PRIVATE` a `PSI_ENDPOINT` jsou jen pro lokální test, v produkci je nikdy nenastavuj.
+
+## Test bezpečnosti WordPressu
+
+- Bez klíčů a nastavení. Server se ptá `api.wordpress.org` a `www.wpvulnerability.net` (zdarma, licence CC0), odpovědi drží v tabulce `api_cache`.
+- Když databáze neodpovídá, test to ve výsledku přizná a v logu je `WordPress lookup failed`.
+- Jednou za rok doplň novou verzi PHP do `PHP_END` v `src/lib/audit/wordpress.ts` a čísla se zdroji v `src/lib/i18n/wordpress.ts`.
 
 ## Když se mění podmínky nebo zpracování údajů
 

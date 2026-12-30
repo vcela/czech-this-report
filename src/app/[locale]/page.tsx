@@ -9,6 +9,7 @@ import { priorityOf } from "@/lib/audit/build";
 import { CATALOG, ROLE_INFO } from "@/lib/audit/catalog";
 import { isLocale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
+import { wordpressDict } from "@/lib/i18n/wordpress";
 import { SITE_URL, CREATOR } from "@/lib/site";
 
 interface Props {
@@ -32,6 +33,7 @@ export default async function HomePage(props: Props) {
   const dict = getDict(locale);
   const t = dict.home;
   const r = dict.report;
+  const wp = wordpressDict(locale).home;
 
   // ponytail: no logo/sameAs — there is no logo file in the repo and no
   // confirmed social profiles, and a schema block is worth exactly as much as
@@ -139,6 +141,14 @@ export default async function HomePage(props: Props) {
             {dict.nav.methodology}
           </Link>
         </p>
+      </section>
+
+      <section aria-labelledby="h-wordpress" className="mx-auto mb-20 flex max-w-6xl flex-wrap items-center gap-x-12 gap-y-5 px-4">
+        <div className="min-w-64 flex-1">
+          <h2 id="h-wordpress" className="text-2xl font-bold sm:text-3xl">{wp.title}</h2>
+          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">{wp.text}</p>
+        </div>
+        <Link href={`/${locale}/wordpress`} className="btn">{wp.link}</Link>
       </section>
 
       <section aria-labelledby="h-monitoring" className="mx-auto max-w-6xl px-4">

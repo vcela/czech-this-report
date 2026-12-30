@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { CopyButton } from "../account/CopyButton";
 
 /** The ready-made prompt built from every finding; the text comes finished from buildFixPrompt(). */
 export function FixPrompt({ prompt, labels }: { prompt: string; labels: Dictionary["report"]["fixPrompt"] }) {
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   return (
-    <section aria-labelledby="fix-prompt-title" className="no-print rounded-xl bg-[#23262c] p-6 text-[#eff2f6] sm:p-8 dark-panel">
+    <section aria-labelledby={titleId} className="no-print rounded-xl bg-[#23262c] p-6 text-[#eff2f6] sm:p-8 dark-panel">
       <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
         <div className="min-w-64 flex-1">
-          <h2 id="fix-prompt-title" className="text-2xl font-bold">
+          <h2 id={titleId} className="text-2xl font-bold">
             {labels.title}
           </h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-[#c3cad4]">{labels.intro}</p>

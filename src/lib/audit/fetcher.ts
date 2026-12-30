@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import { safeFetch } from "./safeFetch";
 
-const UA =
+export const UA =
   "Mozilla/5.0 (compatible; CzechThisReportBot/1.0; +https://report.czech-this.com/bot)";
 
 const FETCH_TIMEOUT_MS = 12_000;
@@ -17,7 +17,7 @@ const MAX_HTML_BYTES = 2_000_000;
 const MAX_TEXT_BYTES = 500_000; // robots.txt / llms.txt / sitemap.xml
 
 /** Read a body but stop after `max` bytes; breaking the loop cancels the stream. */
-async function textCapped(res: Response, max: number): Promise<{ text: string; bytes: number }> {
+export async function textCapped(res: Response, max: number): Promise<{ text: string; bytes: number }> {
   if (!res.body) return { text: "", bytes: 0 };
   const chunks: Uint8Array[] = [];
   let bytes = 0;
@@ -60,7 +60,7 @@ const WALL =
   /_cf_chl_opt|challenge-platform\/h\/|cf-browser-verification|<title>\s*(Just a moment|Attention Required|Access Denied|Pardon Our Interruption)|captcha-delivery\.com|px-captcha|_Incapsula_Resource|sgcaptcha/i;
 
 /** The server answered our bot with a refusal or a "prove you're human" page instead of the site. */
-export function isBotWall(page: FetchedPage): boolean {
+export function isBotWall(page: Pick<FetchedPage, "headers" | "status" | "html" | "htmlBytes">): boolean {
   if (page.headers["cf-mitigated"] === "challenge") return true;
   if ([401, 403, 429].includes(page.status)) return true;
   // Normal pages behind Cloudflare may load its script too, so only short pages count.

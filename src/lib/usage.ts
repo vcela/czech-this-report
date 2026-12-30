@@ -5,8 +5,8 @@ import { getDb } from "./db";
  * address, no visitor id, no audited URL. Visits come from the tool's own
  * tracking snippet, like for any other site.
  */
-export const CLIENT_EVENTS = ["report-view", "prompt-copy", "link-copy", "print", "finding-open", "monitoring-view"] as const;
-export type UseKind = (typeof CLIENT_EVENTS)[number] | "audit" | "audit-failed" | "lead" | "waitlist" | "client-view" | "client-feedback";
+export const CLIENT_EVENTS = ["report-view", "prompt-copy", "link-copy", "print", "finding-open", "monitoring-view", "wordpress-view"] as const;
+export type UseKind = (typeof CLIENT_EVENTS)[number] | "audit" | "audit-failed" | "lead" | "wp-check" | "waitlist" | "client-view" | "client-feedback";
 
 export function logUse(kind: UseKind, detail = "", ms: number | null = null): void {
   try {

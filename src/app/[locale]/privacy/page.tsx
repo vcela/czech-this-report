@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Date this policy text was last edited. Bump it whenever the copy changes. */
-const UPDATED = "2026-12-29";
+const UPDATED = "2026-12-30";
 
 const reportMonths = Math.round(RETENTION.reportDays / 30);
 const leadYears = Math.round(RETENTION.leadDays / 365);
@@ -37,6 +37,12 @@ const content: Record<Locale, LegalContent> = {
           "When you run an audit we fetch the address you entered and everything publicly available at it: the page HTML, robots.txt, sitemap.xml, llms.txt and the HTTP response headers. Google's speed test also returns a small picture of the page on a phone, which we store with the report. We only read; nothing on the audited site is changed.",
           "The resulting report is stored under a random identifier and is readable by anyone who has the link. It is not listed anywhere on this site and search engines are asked not to index it (robots.txt), but treat the link as semi-public and share it accordingly.",
           `Reports are deleted automatically ${reportMonths} months after they are created. If you want one removed sooner, send us the link. Exception: reports of a site registered in a signed-in account are its history and are kept for as long as the site stays in the account; after it is removed, the normal period applies.`,
+        ],
+      },
+      {
+        h: "The WordPress security check",
+        body: [
+          "When you run the check, we open the address you entered and a few dozen public files on it. We look for user names only to see whether they are public, and show them shortened. The result is sent to your browser and we don't store it or the address. We ask wordpress.org and wpvulnerability.net about versions and known flaws; they receive only the name of a plugin, theme or version of WordPress, not your website or anything about you. We keep their answers for up to a week.",
         ],
       },
       {
@@ -124,6 +130,12 @@ const content: Record<Locale, LegalContent> = {
           "Když spustíte audit, stáhneme zadanou adresu a všechno, co je na ní veřejně dostupné: HTML stránky, robots.txt, sitemap.xml, llms.txt a hlavičky HTTP odpovědi. Test rychlosti od Googlu k tomu vrátí malý obrázek stránky na telefonu, který uložíme s reportem. Pouze čteme; na prověřovaném webu se nic nemění.",
           "Výsledný report se uloží pod náhodným identifikátorem a přečte si ho každý, kdo má odkaz. Nikde na tomhle webu ho nevypisujeme a vyhledávače žádáme, aby ho neindexovaly (robots.txt), ale berte ten odkaz jako polověřejný a podle toho ho sdílejte.",
           `Reporty se automaticky mažou ${reportMonths} měsíců od vytvoření. Pokud chcete některý smazat dřív, pošlete nám na něj odkaz. Výjimka: reporty webu přidaného do přihlášeného účtu tvoří jeho historii a uchováváme je, dokud je web v účtu; po jeho odebrání platí běžná lhůta.`,
+        ],
+      },
+      {
+        h: "Bezpečnostní test WordPressu",
+        body: [
+          "Když test spustíte, otevřeme zadanou adresu a pár desítek veřejných souborů na ní. Uživatelská jména hledáme jen proto, abychom zjistili, jestli jsou veřejná, a ukazujeme je zkrácená. Výsledek pošleme do vašeho prohlížeče a neukládáme ho, stejně jako adresu webu. Na verze a známé chyby se ptáme služeb wordpress.org a wpvulnerability.net; dostanou jen název pluginu, šablony nebo verzi WordPressu, ne váš web ani nic o vás. Jejich odpovědi si necháváme nejvýš týden.",
         ],
       },
       {

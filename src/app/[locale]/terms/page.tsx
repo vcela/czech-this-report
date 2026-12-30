@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Date these terms were last edited. Bump it whenever the copy changes. */
-const UPDATED = "2026-12-29";
+const UPDATED = "2026-12-30";
 
 const content: Record<Locale, LegalContent> = {
   en: {
@@ -33,6 +33,7 @@ const content: Record<Locale, LegalContent> = {
         h: "What you may audit",
         body: [
           "Only addresses that are publicly available. Don't use the tool to overload someone's website, to look for ways to attack it, or to get around the limit on the number of audits. We may block anyone who does.",
+          "Run the WordPress security check only on websites that are yours or whose owner agrees with it. It reads public files and compares versions with a database of known flaws. It finds only part of the problems, and a result without findings doesn't mean the website is secure.",
           "The audit only reads what any visitor can see. If you run a website and don't want us to audit it, block the user agent CzechThisReportBot on your server or write to us.",
           "Anyone who has the link to a report can open it. Share it with that in mind.",
         ],
@@ -99,6 +100,7 @@ const content: Record<Locale, LegalContent> = {
         h: "Co smíte auditovat",
         body: [
           "Jen veřejně dostupné adresy. Nepoužívejte nástroj k přetěžování cizích webů, k hledání cest, jak na ně zaútočit, ani k obcházení limitu na počet auditů. Kdo to dělá, toho můžeme zablokovat.",
+          "Bezpečnostní test WordPressu spouštějte jen na webech, které jsou vaše nebo jejichž majitel souhlasí. Čte veřejné soubory a porovnává verze s databází známých chyb. Najde jen část problémů a výsledek bez nálezů neznamená, že je web bezpečný.",
           "Audit pouze čte to, co vidí každý návštěvník. Pokud provozujete web a nechcete, abychom ho auditovali, zablokujte na svém serveru user agent CzechThisReportBot nebo nám napište.",
           "Report si otevře každý, kdo má odkaz. Počítejte s tím, když ho sdílíte.",
         ],

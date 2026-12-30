@@ -56,13 +56,14 @@ src/lib/audit/
   applyPsi.ts    merges those results into a report that is already open
   score.ts       priority = impact×3 + (3−effort); pillar score = 100 − penalties
   run.ts         our own checks; runs in a child process (isolate.ts, worker.ts)
+src/lib/wpCheck.ts      WordPress security check (nothing stored); parsing in audit/wordpress.ts
 src/lib/startAudit.ts   one audit in two halves: report in seconds, PageSpeed later
 src/lib/db.ts    SQLite: schema, reports, leads
 src/lib/clientReports.ts  private reports for clients and their answers
 src/lib/usage.ts anonymous usage counts of the tool
 src/app/api/     audit + contact endpoints (rate-limited, honeypot)
 src/app/[locale] en/cs routes: home, report/[id], r/[token] (client report),
-                 monitoring (product page + waitlist), methodology, guides, about,
+                 wordpress (security check), monitoring (product page + waitlist), methodology, guides, about,
                  dashboard (sites, clients, inbox, usage, credits)
 src/proxy.ts     locale redirect (Accept-Language aware), Content-Security-Policy
 ```

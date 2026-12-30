@@ -7,6 +7,7 @@ import { FooterCredit } from "./FooterCredit";
 export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const links = [
     ["methodology", dict.nav.methodology],
+    ["wordpress", dict.nav.wordpress],
     ["monitoring", dict.nav.monitoring],
     ["about", dict.nav.about],
     ["privacy", dict.nav.privacy],

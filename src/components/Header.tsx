@@ -18,6 +18,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           labels={{ nav: n.main, open: n.openMenu, close: n.closeMenu }}
           items={[
             { href: `/${locale}`, label: n.home },
+            { href: `/${locale}/wordpress`, label: n.wordpress },
             { href: `/${locale}/monitoring`, label: n.monitoring },
             { href: `/${locale}/guides`, label: n.guides },
             { href: `/${locale}/methodology`, label: n.methodology },

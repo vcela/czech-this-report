@@ -1,4 +1,4 @@
-import type { UiFinding } from "@/components/report/FindingsList";
+import type { CardFinding, UiFinding } from "@/components/report/FindingsList";
 import type { Locale } from "@/lib/i18n";
 import { getDict, type Dictionary } from "@/lib/i18n/dictionaries";
 import { CATALOG, ROLE_INFO } from "./catalog";
@@ -46,7 +46,7 @@ const PRIORITY_ORDER: Record<UiFinding["priority"], number> = {
   low: 3,
 };
 
-function confidenceLabel(f: UiFinding, L: FixPromptLabels): string {
+function confidenceLabel(f: CardFinding, L: FixPromptLabels): string {
   return f.confidence === "measured" ? L.measured : f.confidence === "estimated" ? L.estimated : L.notTested;
 }
 
@@ -54,7 +54,7 @@ function confidenceLabel(f: UiFinding, L: FixPromptLabels): string {
  * Turn a report's findings into a single self-contained prompt that a user can
  * paste into an AI coding assistant (Claude Code, Cursor, …) to fix the issues.
  */
-export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptLabels, measured: string[] = []): string {
+export function buildFixPrompt(url: string, findings: CardFinding[], L: FixPromptLabels, measured: string[] = []): string {
   const lead = L.lead.replaceAll("{url}", url);
 
   if (findings.length === 0) {
@@ -67,7 +67,7 @@ export function buildFixPrompt(url: string, findings: UiFinding[], L: FixPromptL
 
   const blocks = sorted.map((f, i) => {
     const lines: string[] = [];
-    const tags = [L.priorities[f.priority], L.pillarNames[f.pillar], confidenceLabel(f, L)]
+    const tags = [L.priorities[f.priority], f.pillar && L.pillarNames[f.pillar], confidenceLabel(f, L)]
       .filter(Boolean)
       .join(" · ");
     lines.push(`${i + 1}. ${f.title}  [${tags}]`);
@@ -128,6 +128,7 @@ function measuredLines(report: Report, t: Dictionary["report"], locale: Locale):
   out.push(`${t.conformance.title}: ${t.conformance[report.a11y.conformance]}`);
   if (!report.a11y.browserChecked) out.push(F.noContrast);
   if (report.jsRendered) out.push(F.jsNote);
+  if (report.wordpress) out.push(F.wordpress.replace("{version}", report.wordpress.core ?? "").replace("  ", " ").replace(" .", "."));
   return out;
 }
 

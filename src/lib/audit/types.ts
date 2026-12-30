@@ -123,4 +123,6 @@ export interface Report {
   durationMs: number;
   /** content appears only after JavaScript runs, so text checks were skipped */
   jsRendered?: boolean;
+  /** the website runs on WordPress; the report then offers the separate security check */
+  wordpress?: { core: string | null };
 }

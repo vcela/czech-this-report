@@ -67,7 +67,7 @@ export function NavMenu({
                 href={i.href}
                 aria-current={current(i.href) ? "page" : undefined}
                 onClick={() => setOpenOn(null)}
-                className="flex min-h-11 items-center rounded-lg px-3 text-muted transition-colors hover:bg-surface-2 hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground lg:text-sm"
+                className="flex min-h-11 items-center rounded-lg px-3 text-muted transition-colors hover:bg-surface-2 hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground lg:whitespace-nowrap lg:px-2 lg:text-sm xl:px-3"
               >
                 {i.label}
               </Link>

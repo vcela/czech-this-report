@@ -55,6 +55,13 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
         ],
       },
       {
+        h: "WordPress security",
+        body: [
+          "It is a separate check and doesn't affect the score. We read the versions of WordPress, plugins and themes from public files and compare them with the lists of wordpress.org and the WPVulnerability database. We don't sign in or test whether a flaw really works. When we can't read a version, we say so.",
+          "The risk is high if there is a critical finding: a WordPress version marked as insecure, a flaw that is already being exploited, has an EPSS of at least 10%, a severity of at least 9, or a severity of at least 7 and works without signing in and without anyone's click, a plugin removed for security reasons, a public error log or a missing HTTPS. It is raised for other known flaws, removed plugins and unsupported PHP. We don't calculate the probability that your website gets hacked, because it can't be done honestly from outside.",
+        ],
+      },
+      {
         h: "Speed",
         body: [
           "The numbers come from Google PageSpeed Insights. The test on a simulated phone (Lighthouse) is the same for everyone and is good for comparing before and after. If the website has enough visitors, Google also adds data from real Chrome users over the last 28 days, and those matter more.",
@@ -107,6 +114,13 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
           "Rozlišujeme dva druhy robotů. Vyhledávací (OAI-SearchBot, Claude-SearchBot, PerplexityBot a Googlebot, o kterého se opírají AI odpovědi Googlu) rozhodují, jestli vás AI najde a ocituje, a jejich zablokování je vážný nález. Tréninkoví (například GPTBot, ClaudeBot, Google-Extended a CCBot) sbírají texty pro trénování modelů. Jejich zablokování je vaše volba, proto ho jen zmíníme.",
           "Dál kontrolujeme, jestli jde obsah přečíst bez JavaScriptu, jestli strukturovaná data popisují firmu, jestli se texty dobře citují a jestli je jasné, kdo za webem stojí. Zda vás AI doporučí, záleží i na recenzích a zmínkách jinde, a to z jedné stránky změřit nejde.",
           "llms.txt je zatím jen návrh, ne zavedený standard. Zmíníme ho, ale skóre skoro neovlivní.",
+        ],
+      },
+      {
+        h: "Bezpečnost WordPressu",
+        body: [
+          "Je to samostatný test a skóre neovlivňuje. Verze WordPressu, pluginů a šablon čteme z veřejných souborů a porovnáváme je se seznamy wordpress.org a s databází WPVulnerability. Nepřihlašujeme se ani nezkoušíme, jestli chyba opravdu funguje. Když se verze zjistit nedá, řekneme to.",
+          "Riziko je vysoké, když je mezi nálezy kritický: verze WordPressu označená jako nebezpečná, chyba, kterou už útočníci zneužívají, má EPSS aspoň 10 %, závažnost aspoň 9, nebo závažnost aspoň 7 a funguje bez přihlášení i bez cizího kliknutí, plugin stažený z bezpečnostních důvodů, veřejný záznam chyb nebo chybějící HTTPS. Zvýšené je u ostatních známých chyb, stažených pluginů a nepodporovaného PHP. Pravděpodobnost, že vám web někdo napadne, nepočítáme, protože to zvenku poctivě nejde.",
         ],
       },
       {

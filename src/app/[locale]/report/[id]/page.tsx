@@ -8,6 +8,8 @@ import type { Report } from "@/lib/audit/types";
 import { getReport, getReportMeta } from "@/lib/db";
 import { isLocale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
+import { wordpressDict } from "@/lib/i18n/wordpress";
+import { WpCheck } from "@/components/WpCheck";
 import { ContactForm } from "@/components/report/ContactForm";
 import { FixPrompt } from "@/components/report/FixPrompt";
 import { ReportBody } from "@/components/report/ReportBody";
@@ -79,6 +81,7 @@ export default async function ReportPage(props: Props) {
   if (!isLocale(locale)) notFound();
   const dict = getDict(locale);
   const t = dict.report;
+  const wp = wordpressDict(locale);
   const open = await openReport(id);
 
   if (!open) {
@@ -127,6 +130,17 @@ export default async function ReportPage(props: Props) {
           <ReportTools locale={locale} dict={{ home: dict.home, share: t.share }} rescan={isPrivate ? undefined : { url: report.finalUrl, prevId: report.id }} />
         </div>
       </ReportHead>
+
+      {report.wordpress && (
+        <section aria-labelledby="h-wp" className="mt-12 border-y border-border py-10 print:[&:not(:has(#wp-result))]:hidden">
+          <h2 id="h-wp" className="text-2xl font-bold sm:text-3xl">{wp.teaser.title}</h2>
+          <p className="mb-4 mt-3 max-w-2xl leading-relaxed text-muted">
+            {wp.teaser.text}{" "}
+            <Link href={`/${locale}/wordpress`} className="font-medium text-accent underline underline-offset-4 hover:no-underline">{wp.teaser.more}</Link>
+          </p>
+          <WpCheck locale={locale} t={wp.check} r={{ finding: t.finding, pillarNames: t.pillarNames, priorities: t.priorities, fixPrompt: t.fixPrompt }} url={report.finalUrl} />
+        </section>
+      )}
 
       <ReportBody
         report={report}

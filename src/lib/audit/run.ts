@@ -4,6 +4,7 @@ import { runSeoChecks } from "./checks/seo";
 import { runAiChecks } from "./checks/ai";
 import { runA11yChecks, warmUpA11y, type A11yResult } from "./checks/a11y";
 import { rescore } from "./score";
+import { readWordPress } from "./wordpress";
 import type { AuditErrorCode, AuditStep, Report } from "./types";
 
 // Plain node:crypto rather than nanoid, so this module stays require()-able from
@@ -45,6 +46,7 @@ export async function runAudit(inputUrl: string, prevId?: string, hooks: AuditHo
   hooks.onStep?.("content");
   const ai = runAiChecks(site);
   const seo = runSeoChecks(site);
+  const wp = readWordPress(site.page.html, site.page.finalUrl);
   const base = {
     id: newId(),
     url,
@@ -54,6 +56,7 @@ export async function runAudit(inputUrl: string, prevId?: string, hooks: AuditHo
     perf: { source: "pending" as const, ttfbMs: site.page.ttfbMs, htmlBytes: site.page.htmlBytes },
     prevId,
     ...(site.jsRendered ? { jsRendered: true } : {}),
+    ...(wp ? { wordpress: { core: wp.core } } : {}),
   };
   const build = (a11y: A11yResult): Report =>
     rescore({

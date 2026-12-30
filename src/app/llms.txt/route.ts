@@ -1,5 +1,6 @@
 import { GUIDES } from "@/lib/guides";
 import { getDict } from "@/lib/i18n/dictionaries";
+import { wordpressDict } from "@/lib/i18n/wordpress";
 import { SITE_URL } from "@/lib/site";
 
 // Experimental, optional convention — generated from the same dictionary the
@@ -20,6 +21,7 @@ export function GET(): Response {
     ``,
     `## Pages`,
     `- [New audit](${SITE_URL}/en): ${en.home.heroSubtitle}`,
+    `- [${en.nav.wordpress}](${SITE_URL}/en/wordpress): ${wordpressDict("en").metaDescription}`,
     `- [${en.nav.monitoring}](${SITE_URL}/en/monitoring): ${en.home.monitoringText}`,
     `- [${en.nav.methodology}](${SITE_URL}/en/methodology): how every check is measured and scored.`,
     `- [${en.nav.about}](${SITE_URL}/en/about): who builds this and how to get in touch.`,
