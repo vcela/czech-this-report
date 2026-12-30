@@ -17,6 +17,19 @@ export const CREATOR = {
   address: "Bendova 28, 301 00 Plzeň",
 };
 
+/**
+ * Pages of czech-this.com that a report sends people to. English lives at the root
+ * there and Czech under /cs. The tags show up in that site's own statistics.
+ */
+const CREATOR_PAGES = {
+  home: { en: "/", cs: "/cs" },
+  wordpress: { en: "/wordpress-migration", cs: "/cs/prechod-z-wordpressu" },
+  repairs: { en: "/ai-for-websites", cs: "/cs/ai-pro-web" },
+} as const;
+
+export const creatorPage = (page: keyof typeof CREATOR_PAGES, locale: "en" | "cs") =>
+  `${CREATOR.url}${CREATOR_PAGES[page][locale]}?utm_source=report.czech-this.com&utm_medium=tool&utm_campaign=${page}`;
+
 /** Retention published in the privacy policy — enforced in db.ts. */
 export const RETENTION = {
   reportDays: 365,

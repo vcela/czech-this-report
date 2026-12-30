@@ -128,7 +128,7 @@ const en = {
     { q: "Do you keep the results?", a: "No. The result is shown to you and nothing is saved on our side, because it would be a list of the website's weak spots." },
   ],
   teaser: {
-    title: "This website runs on WordPress. Is it secure?",
+    title: "Is this WordPress secure?",
     text: "The audit doesn't look at security. This check does: it compares versions of plugins, themes and WordPress with a database of known flaws and shows what is at risk.",
     more: "More about WordPress security",
   },
@@ -256,7 +256,7 @@ const cs: typeof en = {
     { q: "Necháváte si výsledky?", a: "Ne. Výsledek ukážeme vám a u nás se nic neuloží, protože by to byl seznam slabých míst webu." },
   ],
   teaser: {
-    title: "Web běží na WordPressu. Je zabezpečený?",
+    title: "Je tenhle WordPress zabezpečený?",
     text: "Audit bezpečnost neřeší. Tenhle test ano: porovná verze pluginů, šablon a WordPressu s databází známých chyb a ukáže, co hrozí.",
     more: "Víc o bezpečnosti WordPressu",
   },

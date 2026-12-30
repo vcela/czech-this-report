@@ -132,7 +132,7 @@ export default async function WordPressPage(props: Props) {
           </section>
         </div>
 
-        <ContactForm labels={{ ...r.hire, ...t.service }} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
+        <ContactForm locale={locale} labels={{ ...r.hire, ...t.service }} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
 
         <section aria-labelledby="h-faq" className="max-w-3xl">
           <h2 id="h-faq" className={h2}>{t.faqTitle}</h2>

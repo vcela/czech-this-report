@@ -11,7 +11,7 @@ npm run build    # worker pro audity + web
 npm start        # produkční běh
 npm run lint
 npm run test:cookies && npm run test:traffic && npm run test:address
-npm run test:uptime && npm run test:recommend && npm run test:ssrf
+npm run test:mails && npm run test:uptime && npm run test:recommend && npm run test:ssrf
 npm run test:engine  # pravidla auditu
 npm run test:wordpress
 ```

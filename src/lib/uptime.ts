@@ -1,5 +1,6 @@
 import { getDb, memo } from "./db";
 import { sendMail } from "./mail";
+import { mailHtml, type BuiltMail, type MailList } from "./mailTemplate";
 import { SITE_URL } from "./site";
 import { assertPublicHost } from "./audit/fetcher";
 import { safeFetch } from "./audit/safeFetch";
@@ -55,7 +56,7 @@ export interface AlertSite {
 }
 
 /** Pure: everything that changed in one round of checks, plus what was already down, as one e-mail. */
-export function buildAlertMail(down: AlertSite[], up: AlertSite[], still: AlertSite[], now: number): { subject: string; text: string } {
+export function buildAlertMail(down: AlertSite[], up: AlertSite[], still: AlertSite[], now: number): BuiltMail {
   const lasted = (s: AlertSite) => (s.since ? fmtDuration(now - s.since) : null);
   const block = (title: string, list: AlertSite[], note: (s: AlertSite) => string | null) =>
     list.length
@@ -79,8 +80,28 @@ export function buildAlertMail(down: AlertSite[], up: AlertSite[], still: AlertS
   }
   const all = [...down, ...up];
   // ponytail: no per-user locale stored yet, so both languages in one e-mail.
+  const subject = `${down.length ? "🔴" : still.length ? "🟠" : "🟢"} ${cs.join(", ")} / ${en.join(", ")}`;
+  const href = all.length === 1 && !still.length ? `${SITE_URL}/cs/dashboard/${all[0].id}/uptime` : `${SITE_URL}/cs/dashboard`;
+  const list = (title: string, tone: MailList["tone"], sites: AlertSite[], note: (s: AlertSite) => string | null): MailList[] =>
+    sites.length ? [{ title, tone, items: sites.map((s) => ({ text: s.host, note: note(s) })) }] : [];
   return {
-    subject: `${down.length ? "🔴" : still.length ? "🟠" : "🟢"} ${cs.join(", ")} / ${en.join(", ")}`,
+    subject,
+    html: mailHtml({
+      locale: "cs",
+      subject,
+      eyebrow: "Hlídání webů / Website monitoring",
+      heading: cs.join(", "),
+      lists: [
+        ...list("Nově nedostupné / Just went down", "bad", down, (s) => s.detail),
+        ...list("Zase běží / Back up", "good", up, (s) => lasted(s) && `výpadek trval asi ${lasted(s)} / was down for about ${lasted(s)}`),
+        ...list("Stále nedostupné / Still down", "bad", still, (s) => [s.detail, lasted(s) && `už ${lasted(s)} / for ${lasted(s)}`].filter(Boolean).join(", ")),
+      ],
+      note: down.length || still.length ? "Ozveme se znovu, až nedostupné weby naběhnou. / We'll e-mail you again once they are back." : undefined,
+      button: { label: "Otevřít přehled / Open the dashboard", href },
+      via: "Odesláno z / Sent from",
+      siteUrl: SITE_URL,
+      at: new Date(now),
+    }),
     text: [
       ...block("Nově nedostupné:", down, (s) => s.detail),
       ...block("Zase běží:", up, (s) => lasted(s) && `výpadek trval asi ${lasted(s)}`),
@@ -92,7 +113,7 @@ export function buildAlertMail(down: AlertSite[], up: AlertSite[], still: AlertS
       ...block("Back up:", up, (s) => lasted(s) && `was down for about ${lasted(s)}`),
       ...block("Still down:", still, plus("for")),
       ...(down.length || still.length ? ["We'll e-mail you again once they are back.", ""] : []),
-      all.length === 1 && !still.length ? `${SITE_URL}/cs/dashboard/${all[0].id}/uptime` : `${SITE_URL}/cs/dashboard`,
+      href,
     ].join("\n"),
   };
 }
@@ -126,7 +147,7 @@ async function notify(changes: Change[]): Promise<void> {
         .all(userId) as AlertSite[]
     ).filter((s) => !down.some((d) => d.id === s.id));
     const mail = buildAlertMail(down, pick("up"), still, Date.now());
-    await sendMail(user.email, mail.subject, mail.text);
+    await sendMail(user.email, mail);
   }
 }
 

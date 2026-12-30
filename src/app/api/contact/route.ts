@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { saveLead } from "@/lib/db";
-import { sendContactLeadEmail } from "@/lib/mail";
+import { getReport, saveLead } from "@/lib/db";
+import { isLocale } from "@/lib/i18n";
+import { TO_EMAIL, sendMail } from "@/lib/mail";
+import { leadMail } from "@/lib/mails";
 import { logUse } from "@/lib/usage";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 
@@ -39,7 +41,19 @@ export async function POST(req: NextRequest) {
 
   // The lead is safely stored above regardless of e-mail outcome, so a
   // Resend failure (missing key, API error) must not fail the request.
-  await sendContactLeadEmail({ name, email, message, reportId });
+  const locale = str(body.locale);
+  const report = reportId ? getReport(reportId) : null;
+  await sendMail(
+    TO_EMAIL,
+    leadMail({
+      locale: isLocale(locale) ? locale : "en",
+      name,
+      email,
+      message,
+      report: report ? { id: report.id, host: new URL(report.finalUrl).hostname.replace(/^www\./, "") } : undefined,
+    }),
+    email
+  );
 
   return NextResponse.json({ ok: true });
 }

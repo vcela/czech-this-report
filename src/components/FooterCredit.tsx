@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
+import { creatorPage } from "@/lib/site";
 import { Tuk } from "./Tuk";
 
 /** Tuk's lines; each hover or focus shows the next one. */
@@ -30,7 +31,7 @@ export function FooterCredit({ locale }: { locale: Locale }) {
   return (
     <a
       className="ct-credit ct-left"
-      href={locale === "cs" ? "https://czech-this.com/" : "https://czech-this.com/en/"}
+      href={creatorPage("home", locale)}
       target="_blank"
       rel="noopener"
       onMouseEnter={next}

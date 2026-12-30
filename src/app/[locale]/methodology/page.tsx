@@ -55,6 +55,13 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
         ],
       },
       {
+        h: "WordPress",
+        body: [
+          "We recognise WordPress from the page itself: from its tag in the header and from the addresses of the files it loads. If the page shows a version number, we compare it with the public list on WordPress.org, which says whether that version is current, outdated or insecure. The plugins we list are those whose files the page loads.",
+          "The report doesn't try to log in or look for holes, that is what the separate check below is for. WordPress on its own isn't an error, so it doesn't change the score. A site that hides all these traces may go unrecognised.",
+        ],
+      },
+      {
         h: "WordPress security",
         body: [
           "It is a separate check and doesn't affect the score. We read the versions of WordPress, plugins and themes from public files and compare them with the lists of wordpress.org and the WPVulnerability database. We don't sign in or test whether a flaw really works. When we can't read a version, we say so.",
@@ -114,6 +121,13 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
           "Rozlišujeme dva druhy robotů. Vyhledávací (OAI-SearchBot, Claude-SearchBot, PerplexityBot a Googlebot, o kterého se opírají AI odpovědi Googlu) rozhodují, jestli vás AI najde a ocituje, a jejich zablokování je vážný nález. Tréninkoví (například GPTBot, ClaudeBot, Google-Extended a CCBot) sbírají texty pro trénování modelů. Jejich zablokování je vaše volba, proto ho jen zmíníme.",
           "Dál kontrolujeme, jestli jde obsah přečíst bez JavaScriptu, jestli strukturovaná data popisují firmu, jestli se texty dobře citují a jestli je jasné, kdo za webem stojí. Zda vás AI doporučí, záleží i na recenzích a zmínkách jinde, a to z jedné stránky změřit nejde.",
           "llms.txt je zatím jen návrh, ne zavedený standard. Zmíníme ho, ale skóre skoro neovlivní.",
+        ],
+      },
+      {
+        h: "WordPress",
+        body: [
+          "WordPress poznáme ze samotné stránky: podle značky v hlavičce a podle adres souborů, které načítá. Když stránka ukazuje číslo verze, porovnáme ho s veřejným seznamem WordPress.org, který říká, jestli je verze aktuální, zastaralá, nebo nebezpečná. Vypisujeme pluginy, jejichž soubory stránka načítá.",
+          "Report se nezkouší přihlásit ani nehledá díry, k tomu je samostatný test níže. WordPress sám o sobě není chyba, proto skóre nemění. Web, který tyhle stopy skrývá, poznat nemusíme.",
         ],
       },
       {

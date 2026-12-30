@@ -15,7 +15,8 @@ import { FixPrompt } from "@/components/report/FixPrompt";
 import { ReportBody } from "@/components/report/ReportBody";
 import { ReportHead } from "@/components/report/ReportHead";
 import { CountView, PendingRefresh, ReportTools } from "@/components/report/ReportTools";
-import { CREATOR } from "@/lib/site";
+import { WordPressPanel } from "@/components/report/WordPressPanel";
+import { CREATOR, creatorPage } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,7 @@ export default async function ReportPage(props: Props) {
         </div>
       </ReportHead>
 
+      {report.wordpress && <WordPressPanel wp={report.wordpress} locale={locale} t={t.wordpress} />}
       {report.wordpress && (
         <section aria-labelledby="h-wp" className="mt-12 border-y border-border py-10 print:[&:not(:has(#wp-result))]:hidden">
           <h2 id="h-wp" className="text-2xl font-bold sm:text-3xl">{wp.teaser.title}</h2>
@@ -150,6 +152,24 @@ export default async function ReportPage(props: Props) {
         afterFindings={
           <div className="space-y-6">
             {findings.length > 0 && <FixPrompt prompt={reportFixPrompt(report, locale, findings)} labels={t.fixPrompt} />}
+            {findings.length > 0 && (
+              <section aria-labelledby="h-next" className="no-print flex flex-wrap items-center gap-x-10 gap-y-5 py-4">
+                <div className="min-w-64 flex-1">
+                  <h2 id="h-next" className="text-2xl font-bold">
+                    {t.next.title}
+                  </h2>
+                  <p className="mt-2 max-w-2xl leading-relaxed text-muted">{t.next.text}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a href="#hire" className="btn btn-main">
+                    {t.next.ask}
+                  </a>
+                  <a href={creatorPage("repairs", locale)} className="btn">
+                    {t.next.more}
+                  </a>
+                </div>
+              </section>
+            )}
             <details className="slide no-print max-w-3xl">
               <summary className="cursor-pointer py-2 font-semibold">{t.share.staleTitle}</summary>
               <p className="pt-2 leading-relaxed text-muted">{t.share.staleText}</p>
@@ -159,6 +179,7 @@ export default async function ReportPage(props: Props) {
       />
 
       <div className="no-print mt-20 space-y-16">
+        <ContactForm locale={locale} labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} wordpress={!!report.wordpress} />
         <section className="flex flex-wrap items-center gap-x-10 gap-y-5 border-y border-border py-10">
           <div className="min-w-64 flex-1">
             <h2 className="text-2xl font-bold">{dict.home.monitoringTitle}</h2>
@@ -168,7 +189,6 @@ export default async function ReportPage(props: Props) {
             {dict.home.monitoringLink}
           </Link>
         </section>
-        <ContactForm labels={t.hire} reportId={report.id} contactEmail={CREATOR.email} privacyLink={{ href: `/${locale}/privacy`, label: dict.nav.privacy }} />
       </div>
     </div>
   );

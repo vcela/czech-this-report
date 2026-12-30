@@ -14,8 +14,8 @@ import { isLocale, type Locale } from "@/lib/i18n";
 import { clientDict } from "@/lib/i18n/clients";
 import { setInboxDone } from "@/lib/inbox";
 import { sendMail } from "@/lib/mail";
+import { clientAnswerMail } from "@/lib/mails";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
-import { SITE_URL } from "@/lib/site";
 import { startAudit } from "@/lib/startAudit";
 import { logUse } from "@/lib/usage";
 
@@ -141,14 +141,7 @@ export async function answerAction(_prev: AnswerState, fd: FormData): Promise<An
   const host = new URL(report.finalUrl).hostname;
   await sendMail(
     owner.email,
-    `${client.clientName}: ${kind === "thanks" ? "děkuje za report" : "odpověď na report"} (${host})`,
-    [
-      kind === "thanks" ? "Klient děkuje a nic dalšího nepotřebuje." : picked.length ? "Klient chce vyřešit:" : "Klient napsal zprávu.",
-      ...picked.map((f) => `- ${f.title}`),
-      ...(message ? ["", "Zpráva:", message] : []),
-      "",
-      `${SITE_URL}/cs/dashboard/clients/${client.token}`,
-    ].join("\n")
+    clientAnswerMail({ clientName: client.clientName, host, kind, findings: picked.map((f) => f.title), message, token: client.token })
   );
   return { sent: kind };
 }

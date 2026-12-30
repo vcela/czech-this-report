@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Pillar } from "@/lib/audit/types";
 import type { Locale } from "@/lib/i18n";
 import { BAND_TEXT, Dial, PILLARS, bandOf } from "./report/Dial";
@@ -24,6 +24,21 @@ const hostOf = (url: string) => {
 export function AuditHero({ locale, t, pillarNames }: { locale: Locale; t: AuditLabels; pillarNames: Record<Pillar, string> }) {
   const [url, setUrl] = useState("");
   const { start, step, error } = useAudit(locale, t);
+  // czech-this.com sends people here with ?url=…; they already pressed the button there.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    const here = new URL(window.location.href);
+    const given = here.searchParams.get("url")?.trim().slice(0, 2000);
+    if (!given) return;
+    // Without the address in the URL, Back from the report shows the form instead of a new audit.
+    here.searchParams.delete("url");
+    window.history.replaceState(window.history.state, "", here);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the page is prerendered, so the address is only known here
+    setUrl(given);
+    void start(given);
+  }, [start]);
   const at = step ? STEPS.indexOf(step) : -1;
   const done: Pillar[] = at >= 4 ? PILLARS : at >= 3 ? ["ai", "seo"] : [];
 
