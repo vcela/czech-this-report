@@ -117,6 +117,16 @@ export interface WordPressInfo {
   plugins: string[];
 }
 
+/** Kept so that the next audit can tell a real update from a moved date. */
+export interface PageContent {
+  /** fingerprint of the main text without numbers and dates */
+  hash: string;
+  /** the page's date in the sitemap, as written */
+  lastmod?: string;
+  /** the page's date in its structured data, as written */
+  dateModified?: string;
+}
+
 export interface Report {
   id: string;
   url: string;
@@ -136,4 +146,6 @@ export interface Report {
   jsRendered?: boolean;
   /** Missing = not WordPress, or a report made before 30 December 2026. */
   wordpress?: WordPressInfo;
+  /** Missing = too little text, drawn by JavaScript, or a report made before 2027. */
+  content?: PageContent;
 }

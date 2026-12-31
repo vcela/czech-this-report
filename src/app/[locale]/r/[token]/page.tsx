@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { sameAddress } from "@/lib/audit/compare";
 import { openClientReport, visibleFindings } from "@/lib/clientReports";
 import { getReport, getReportMeta } from "@/lib/db";
 import { isLocale } from "@/lib/i18n";
@@ -64,8 +65,7 @@ export default async function ClientReportPage(props: Props) {
       {report.perf.source === "pending" && <PendingRefresh id={report.id} />}
       <ReportHead
         report={report}
-        // Scores with and without the speed test can't be compared.
-        prev={prev?.perf.source === report.perf.source ? prev : null}
+        prev={prev && sameAddress(report, prev) ? prev : null}
         screenshot={getReportMeta(report.id)?.screenshot ?? null}
         locale={locale}
         t={r}

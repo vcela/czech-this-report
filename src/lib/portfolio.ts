@@ -10,9 +10,11 @@ import { siteHistory, type Site } from "./sites";
 export async function recInput(userId: number, site: Site, stats30: Stats): Promise<RecInput & { gsc: GscSummary | null }> {
   const goals = parseGoals(site.goal_paths);
   const geoLatest = geoHistory(site.id, 1)[0];
+  const [report, prevReport] = siteHistory(site.id, 2);
   return {
     stats: stats30,
-    report: siteHistory(site.id, 1)[0] ?? null,
+    report: report ?? null,
+    prevReport: prevReport ?? null,
     gsc: await getSearchSummaryForSite(userId, site, 28),
     googleReady: !googleConfigured() || !!site.gsc_property,
     aiReady: aiConfigured(),

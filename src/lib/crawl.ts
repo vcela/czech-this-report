@@ -1,4 +1,5 @@
 import { assertPublicHost, extractSitemapsFromRobots, fetchTextIfOk } from "./audit/fetcher";
+import { parseSitemap } from "./audit/sitemap";
 import { inSite, parseSiteAddress, siteBase, siteDomain } from "./siteAddress";
 
 export interface SitemapEntry {
@@ -32,22 +33,18 @@ export async function sitemapEntries(siteUrl: string): Promise<{ sitemaps: strin
     const next: string[] = [];
     for (const sm of queue.splice(0)) {
       const { text } = await fetchTextIfOk(sm);
-      if (!text || !/<(urlset|sitemapindex)/i.test(text)) continue;
+      const parsed = text ? parseSitemap(text) : null;
+      if (!parsed) continue;
       let own = inSite(sm, host);
       if (own) found.push(sm);
-      if (/<sitemapindex/i.test(text)) {
-        for (const m of text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) if (sameDomain(m[1])) next.push(m[1]);
-        continue;
-      }
-      for (const m of text.matchAll(/<url>([\s\S]*?)<\/url>/gi)) {
-        const loc = m[1].match(/<loc>\s*([^<\s]+)\s*<\/loc>/i)?.[1]?.replace(/&amp;/g, "&");
-        if (!loc || !inSite(loc, host)) continue;
+      next.push(...parsed.children.filter(sameDomain));
+      for (const { loc, lastmod } of parsed.urls) {
+        if (!inSite(loc, host)) continue;
         if (!own) {
           own = true;
           found.push(sm);
         }
-        const lm = m[1].match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1];
-        const t = lm ? Date.parse(lm) : NaN;
+        const t = lastmod ? Date.parse(lastmod) : NaN;
         entries.set(loc, { url: loc, lastmod: Number.isFinite(t) ? t : null });
         if (entries.size >= MAX_URLS) return { sitemaps: found, entries: [...entries.values()] };
       }

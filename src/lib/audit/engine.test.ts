@@ -39,7 +39,7 @@ const site = (html: string, robotsTxt: string | null = null): SiteSnapshot => {
   const p = page(html);
   const $ = cheerio.load(html);
   return {
-    requestedUrl: p.finalUrl, page: p, $, robotsTxt, robotsStatus: 200, sitemapUrls: [], sitemapCheckedUrls: [],
+    requestedUrl: p.finalUrl, page: p, $, robotsTxt, robotsStatus: 200, sitemapUrls: [], sitemapCheckedUrls: [], sitemapPages: [], sitemapIncomplete: false,
     llmsTxt: null, httpRedirects: true, faviconIco: false, jsRendered: isJsRendered($),
   };
 };

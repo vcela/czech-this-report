@@ -54,6 +54,9 @@ src/lib/audit/
   checks/        seo.ts · ai.ts · a11y.ts (axe-core in jsdom + static checks)
   psi.ts         PageSpeed Insights (speed, contrast, target size, phone preview)
   applyPsi.ts    merges those results into a report that is already open
+  compare.ts     what changed since the previous audit of the same address
+  sitemap.ts     the only sitemap parser (audit and account crawl)
+  content.ts     fingerprint of the main text and the page's own dates
   score.ts       priority = impact×3 + (3−effort); pillar score = 100 − penalties
   run.ts         our own checks; runs in a child process (isolate.ts, worker.ts)
 src/lib/wpCheck.ts      WordPress security check (nothing stored); parsing in audit/wordpress.ts

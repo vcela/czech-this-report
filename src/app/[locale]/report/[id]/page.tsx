@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { CATALOG } from "@/lib/audit/catalog";
+import { compareReports, sameAddress } from "@/lib/audit/compare";
 import { reportFixPrompt, toUiFindings } from "@/lib/audit/fixPrompt";
-import type { Report } from "@/lib/audit/types";
 import { getReport, getReportMeta } from "@/lib/db";
 import { isLocale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n/dictionaries";
 import { wordpressDict } from "@/lib/i18n/wordpress";
 import { WpCheck } from "@/components/WpCheck";
+import { Changes } from "@/components/report/Changes";
 import { ContactForm } from "@/components/report/ContactForm";
 import { FixPrompt } from "@/components/report/FixPrompt";
 import { ReportBody } from "@/components/report/ReportBody";
@@ -33,9 +33,10 @@ async function openReport(id: string) {
   const mine = (ownerId: number | null) => ownerId === null || ownerId === user?.id;
   if (!mine(meta.ownerId)) return null;
   const prevMeta = report.prevId ? getReportMeta(report.prevId) : null;
+  const prev = prevMeta && mine(prevMeta.ownerId) ? getReport(report.prevId!) : null;
   return {
     report,
-    prev: prevMeta && mine(prevMeta.ownerId) ? getReport(report.prevId!) : null,
+    prev: prev && sameAddress(report, prev) ? prev : null, // reports made before 2027 may point to any other
     screenshot: meta.screenshot,
     isPrivate: meta.ownerId !== null,
     signedIn: !!user,
@@ -54,27 +55,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     robots: { index: false }, // reports are private by link
     alternates: { canonical: `/${locale}/report/${id}`, languages: { en: `/en/report/${id}`, cs: `/cs/report/${id}` } },
   };
-}
-
-function Changes({ report, prev, labels, locale }: { report: Report; prev: Report; labels: { title: string; fixed: string; appeared: string }; locale: "en" | "cs" }) {
-  const ids = (r: Report) => new Set(r.findings.map((f) => f.checkId));
-  const now = ids(report);
-  const before = ids(prev);
-  const rows = [
-    { label: labels.fixed, cls: "text-score-green", list: [...before].filter((x) => !now.has(x)) },
-    { label: labels.appeared, cls: "text-score-red", list: [...now].filter((x) => !before.has(x)) },
-  ].filter((r) => r.list.length);
-  if (!rows.length) return null;
-  return (
-    <section aria-label={labels.title} className="mt-6">
-      <h2 className="font-bold">{labels.title}</h2>
-      {rows.map((r) => (
-        <p key={r.label} className="mt-1 leading-relaxed text-muted">
-          <b className={r.cls}>{r.label}:</b> {r.list.map((x) => CATALOG[x]?.title[locale] ?? x).join(" ")}
-        </p>
-      ))}
-    </section>
-  );
 }
 
 export default async function ReportPage(props: Props) {
@@ -98,6 +78,7 @@ export default async function ReportPage(props: Props) {
   }
 
   const { report, prev, screenshot, isPrivate, signedIn } = open;
+  const diff = prev && compareReports(report, prev);
   const findings = toUiFindings(report, locale);
   const host = new URL(report.finalUrl).hostname.replace(/^www\./, "");
   const shortUrl = report.finalUrl.split(/[?#]/)[0]; // tracking parameters added by a redirect help no one
@@ -125,7 +106,12 @@ export default async function ReportPage(props: Props) {
           </>
         }
       >
-        {prev && <Changes report={report} prev={prev} labels={t.compare} locale={locale} />}
+        {diff && (
+          <section aria-labelledby="h-changes" className="mt-8 max-w-3xl">
+            <h2 id="h-changes" className="mb-2 text-xl font-bold">{t.compare.title}</h2>
+            <Changes diff={diff} pending={report.perf.source === "pending"} locale={locale} t={t} />
+          </section>
+        )}
         <div className="mt-6">
           {/* a re-scan from here would create a public copy of a private report */}
           <ReportTools locale={locale} dict={{ home: dict.home, share: t.share }} rescan={isPrivate ? undefined : { url: report.finalUrl, prevId: report.id }} />
@@ -151,7 +137,7 @@ export default async function ReportPage(props: Props) {
         t={t}
         afterFindings={
           <div className="space-y-6">
-            {findings.length > 0 && <FixPrompt prompt={reportFixPrompt(report, locale, findings)} labels={t.fixPrompt} />}
+            {findings.length > 0 && <FixPrompt prompt={reportFixPrompt(report, locale, findings, diff)} labels={t.fixPrompt} />}
             {findings.length > 0 && (
               <section aria-labelledby="h-next" className="no-print flex flex-wrap items-center gap-x-10 gap-y-5 py-4">
                 <div className="min-w-64 flex-1">

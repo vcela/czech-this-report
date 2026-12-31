@@ -19,7 +19,7 @@ const page = `<!doctype html><html lang="en"><head><title>Obese</title></head><b
 
 const server = createServer((req, res) => {
   if (req.url === "/robots.txt") return res.end("User-agent: *\nSitemap: /sitemap.xml\n");
-  // a sitemap far too big to buffer — only its opening tag should ever be read
+  // a sitemap far too big to buffer — reading must stop at the 500 kB cap
   if (req.url === "/sitemap.xml") return res.end(`<urlset>${"<url><loc>/a</loc></url>".repeat(200_000)}</urlset>`);
   if (req.url === "/llms.txt") { res.statusCode = 404; return res.end(); }
   res.setHeader("content-type", "text/html");

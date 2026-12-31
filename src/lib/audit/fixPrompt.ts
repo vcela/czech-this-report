@@ -2,6 +2,7 @@ import type { CardFinding, UiFinding } from "@/components/report/FindingsList";
 import type { Locale } from "@/lib/i18n";
 import { getDict, type Dictionary } from "@/lib/i18n/dictionaries";
 import { CATALOG, ROLE_INFO } from "./catalog";
+import type { Comparison } from "./compare";
 import type { Report } from "./types";
 
 /**
@@ -29,12 +30,16 @@ export interface FixPromptLabels {
   fixLabel: string;
   wcagLabel: string;
   whoLabel: string;
+  /** Printed only in a repeat audit, at findings that were there last time too. */
+  repeatLabel: string;
   /** Confidence wording, mirrors the badges shown in the UI. */
   measured: string;
   estimated: string;
   notTested: string;
   /** Closing instruction, e.g. "report back what you changed". */
   closing: string;
+  /** Label of the button that repeats the check; replaces `{again}` in `closing`. */
+  again: string;
   priorities: Record<string, string>;
   pillarNames: Record<string, string>;
 }
@@ -71,6 +76,7 @@ export function buildFixPrompt(url: string, findings: CardFinding[], L: FixPromp
       .filter(Boolean)
       .join(" · ");
     lines.push(`${i + 1}. ${f.title}  [${tags}]`);
+    if (f.repeat) lines.push(`   ${L.repeatLabel}: ${f.repeat}`);
     if (f.why) lines.push(`   ${L.whyLabel}: ${f.why}`);
     if (f.evidence.length > 0) {
       lines.push(`   ${L.evidenceLabel}:`);
@@ -85,7 +91,7 @@ export function buildFixPrompt(url: string, findings: CardFinding[], L: FixPromp
   });
 
   const context = measured.length ? [L.measuredHeading, ...measured.map((m) => `- ${m}`), ""] : [];
-  return [lead, "", L.rules, "", ...context, L.findingsHeading, "", blocks.join("\n\n"), "", L.closing].join("\n");
+  return [lead, "", L.rules, "", ...context, L.findingsHeading, "", blocks.join("\n\n"), "", L.closing.replace("{again}", L.again)].join("\n");
 }
 
 export function toUiFindings(report: Report, locale: Locale): UiFinding[] {
@@ -137,10 +143,19 @@ function measuredLines(report: Report, t: Dictionary["report"], locale: Locale):
   return out;
 }
 
-/** The full "fix it with AI" prompt for a stored report, in the given language. */
-export function reportFixPrompt(report: Report, locale: Locale, findings = toUiFindings(report, locale)): string {
+/** Dates of a page as both the report and the prompt print them. */
+export function movedDateText(d: Comparison["movedDates"][number], texts: Record<"sitemap" | "schema", string>, locale: Locale): string {
+  const fmt = new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", d.from % 86_400_000 || d.to % 86_400_000 ? { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Prague" } : { dateStyle: "medium", timeZone: "UTC" }); // a plain date has no time to show
+  return texts[d.source].replace("{from}", fmt.format(d.from)).replace("{to}", fmt.format(d.to));
+}
+
+/** The full "fix it with AI" prompt for a stored report, in the given language. `diff` = compared with the previous audit. */
+export function reportFixPrompt(report: Report, locale: Locale, findings = toUiFindings(report, locale), diff?: Comparison | null): string {
   const t = getDict(locale).report;
-  return buildFixPrompt(report.finalUrl, findings, {
+  const still = new Map(diff?.changes.filter((c) => c.state === "persists").map((c) => [c.checkId, t.fixPrompt.repeat[c.trend ?? "same"]]));
+  const marked = findings.map((f) => ({ ...f, repeat: still.get(f.checkId) }));
+  const moved = (diff?.movedDates ?? []).map((d) => movedDateText(d, t.fixPrompt.moved, locale));
+  return buildFixPrompt(report.finalUrl, marked, {
     lead: t.fixPrompt.lead,
     rules: t.fixPrompt.rules,
     measuredHeading: t.fixPrompt.measuredHeading,
@@ -151,11 +166,13 @@ export function reportFixPrompt(report: Report, locale: Locale, findings = toUiF
     fixLabel: t.fixPrompt.fixLabel,
     wcagLabel: t.fixPrompt.wcagLabel,
     whoLabel: t.fixPrompt.whoLabel,
+    repeatLabel: t.fixPrompt.repeatLabel,
     measured: t.finding.measured,
     estimated: t.finding.estimated,
     notTested: t.finding.notTested,
     closing: t.fixPrompt.closing,
+    again: t.share.rescan,
     priorities: t.priorities,
     pillarNames: t.pillarNames,
-  }, measuredLines(report, t, locale));
+  }, [...measuredLines(report, t, locale), ...moved]);
 }

@@ -3,6 +3,7 @@ import type { Finding, PassedCheck } from "../types";
 import { ev, evRaw, finding, passed } from "../build";
 import { analyzeConsent } from "../cookies";
 import { robotsAllows } from "../robots";
+import { lastmodTime } from "../sitemap";
 
 export interface SeoResult {
   findings: Finding[];
@@ -72,9 +73,9 @@ export function runSeoChecks(site: SiteSnapshot): SeoResult {
   // when we found consent markup, wording, a CMP vendor or consent mode — and we
   // stay quiet altogether on a page whose content is client-rendered (or that
   // served us a bot wall), because there the whole footer is invisible too.
-  if (!consent.needsConsent || consent.hasConsentTooling || !consent.navigable) {
+  if (!consent.needsConsent || consent.hasConsentTooling) {
     p.push(passed("seo-cookie-consent"));
-  } else {
+  } else if (consent.navigable) {
     f.push(
       finding("seo-cookie-consent", [
         ev(
@@ -237,6 +238,7 @@ export function runSeoChecks(site: SiteSnapshot): SeoResult {
     } else {
       p.push(passed("seo-sitemap-not-in-robots"));
     }
+    sitemapDates(site, f, p);
   }
 
   /* ---- canonical ---- */
@@ -391,6 +393,46 @@ export function runSeoChecks(site: SiteSnapshot): SeoResult {
   }
 
   return { findings: f, passed: p };
+}
+
+/** Room for time zones: "tomorrow" in Auckland is still today in Prague. */
+const FUTURE_MS = 86_400_000;
+/** Fewer pages with one date prove nothing. */
+const MIN_SAME_DATES = 5;
+
+/** <lastmod> is optional, so a page without it is never an error. */
+function sitemapDates(site: SiteSnapshot, f: Finding[], p: PassedCheck[]) {
+  if (!site.sitemapPages.length) return;
+  const all = site.sitemapPages.length;
+  const dated = site.sitemapPages.flatMap((x) => (x.lastmod ? [{ ...x, lastmod: x.lastmod, time: lastmodTime(x.lastmod) }] : []));
+  const unreadable = dated.filter((x) => x.time === null);
+  const future = dated.filter((x) => x.time !== null && x.time > Date.now() + FUTURE_MS);
+  if (unreadable.length || future.length) {
+    const examples = (list: typeof dated) => list.slice(0, 3).map((x) => evRaw(`• ${x.loc}: ${x.lastmod.slice(0, 60)}`));
+    f.push(
+      finding("seo-sitemap-lastmod", [
+        ...(unreadable.length
+          ? [ev(`Unreadable dates: ${unreadable.length} (addresses we read: ${all}).`, `Nečitelná data: ${unreadable.length} (načtených adres: ${all}).`), ...examples(unreadable)]
+          : []),
+        ...(future.length
+          ? [ev(`Dates in the future: ${future.length} (addresses we read: ${all}).`, `Data v budoucnosti: ${future.length} (načtených adres: ${all}).`), ...examples(future)]
+          : []),
+      ])
+    );
+  } else if (!site.sitemapIncomplete) p.push(passed("seo-sitemap-lastmod"));
+
+  const times = dated.flatMap((x) => x.time ?? []);
+  // A generator that stamps "now" on every page takes a moment, hence the minute.
+  const spread = times.reduce((a, b) => Math.max(a, b), -Infinity) - times.reduce((a, b) => Math.min(a, b), Infinity);
+  if (spread > 60_000 || (!dated.length && !site.sitemapIncomplete)) p.push(passed("seo-sitemap-lastmod-same"));
+  else if (times.length >= MIN_SAME_DATES && !site.sitemapIncomplete) {
+    const sample = dated.find((x) => x.time !== null)!.lastmod;
+    f.push(
+      finding("seo-sitemap-lastmod-same", [
+        ev(`All dated addresses we read (${times.length}) have the same time: ${sample}`, `Všechny načtené adresy s datem (${times.length}) mají stejný čas: ${sample}`),
+      ])
+    );
+  }
 }
 
 function evHttps(finalUrl: string): Finding {

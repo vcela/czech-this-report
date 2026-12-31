@@ -3,6 +3,7 @@ import { assertPublicHost, fetchSite, isBotWall, normalizeUrl, type FetchedPage 
 import { runSeoChecks } from "./checks/seo";
 import { runAiChecks } from "./checks/ai";
 import { runA11yChecks, warmUpA11y, type A11yResult } from "./checks/a11y";
+import { pageContent } from "./content";
 import { rescore } from "./score";
 import { detectWordPress, versionStatus } from "./wordpress";
 import type { AuditErrorCode, AuditStep, Report } from "./types";
@@ -48,6 +49,7 @@ export async function runAudit(inputUrl: string, prevId?: string, hooks: AuditHo
   if (wordpress?.version) wordpress.versionStatus = await versionStatus(wordpress.version);
   const ai = runAiChecks(site);
   const seo = runSeoChecks(site);
+  const content = pageContent(site);
   const base = {
     id: newId(),
     url,
@@ -58,6 +60,7 @@ export async function runAudit(inputUrl: string, prevId?: string, hooks: AuditHo
     prevId,
     ...(site.jsRendered ? { jsRendered: true } : {}),
     ...(wordpress ? { wordpress } : {}),
+    ...(content ? { content } : {}),
   };
   const build = (a11y: A11yResult): Report =>
     rescore({

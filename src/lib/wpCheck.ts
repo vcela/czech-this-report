@@ -7,7 +7,7 @@ import { affects, bySeverity, compareVersions, isSevere, maskName, parseVulns, p
 import { cached } from "./db";
 import type { Locale } from "./i18n";
 import { getDict } from "./i18n/dictionaries";
-import { wordpressTexts } from "./i18n/wordpress";
+import { wordpressDict, wordpressTexts } from "./i18n/wordpress";
 
 /**
  * Security check of a WordPress website. It reads only what any visitor can open:
@@ -304,6 +304,7 @@ export async function checkWordPress(input: string, locale: Locale): Promise<WpR
       measured: L.finding.measured,
       estimated: L.finding.estimated,
       notTested: L.finding.notTested,
+      again: wordpressDict(locale).check.again,
       priorities: L.priorities,
       pillarNames: {},
     },

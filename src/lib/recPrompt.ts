@@ -1,5 +1,6 @@
 import type { Locale } from "./i18n";
 import { getDict } from "./i18n/dictionaries";
+import { compareReports } from "./audit/compare";
 import { reportFixPrompt } from "./audit/fixPrompt";
 import type { Rec, RecInput } from "./recommend";
 import { fill } from "@/components/account/Ui";
@@ -16,7 +17,7 @@ export function recPrompt(rec: Rec, i: RecInput, url: string, locale: Locale): s
   let task: string;
   switch (rec.key) {
     case "auditCritical":
-      return i.report ? reportFixPrompt(i.report, locale) : null;
+      return i.report ? reportFixPrompt(i.report, locale, undefined, i.prevReport && compareReports(i.report, i.prevReport)) : null;
     case "notIndexed":
       task = fill(P.notIndexed, {
         list: i.index

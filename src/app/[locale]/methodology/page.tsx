@@ -26,6 +26,21 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
         ],
       },
       {
+        h: "Checking again after a fix",
+        body: [
+          "“Check again” runs a new audit and compares it with the previous one of the same address. We call something fixed only when the same check ran again and passed. If it didn't run, for example because Google's test wasn't available, we say “Not verified this time”. A problem we didn't look for last time is “Newly checked”, not broken.",
+          "While Google's test is running, we claim nothing about speed, contrast or button size. Speed also varies a little between measurements, so it can cross the limit even when nothing on the website changed. We compare the score of an area only if we checked the same things in it both times.",
+        ],
+      },
+      {
+        h: "Dates in the sitemap",
+        body: [
+          "We read the sitemaps listed in robots.txt or at the usual addresses, up to 500 kB each and at most five more that they link to. We report dates of change (lastmod) that can't be read or are more than a day in the future. A missing date isn't an error, because it is optional.",
+          "When at least five pages have a date and it is the same for all of them, we mention it as an “Estimate”: the sitemap probably stamps them with the time it was generated, but the website may also have just been launched.",
+          "In a repeat audit we also compare the date of the checked page, in the sitemap and in the structured data (dateModified), with a fingerprint of its main text. If the date moved and the text is the same, you'll see a note marked “Estimate”. We leave numbers and words of dates out of the fingerprint, because counters and today's date change on their own. The note doesn't affect the score.",
+        ],
+      },
+      {
         h: "How we order the findings",
         body: [
           "Each finding has an impact (how much it harms visits, sales or legal compliance, 1 to 3) and an effort (how hard it is to fix, 1 to 3). Priority = impact × 3 + (3 − effort). 10 and more is critical, 8 and more important, 6 and more medium, the rest are small things.",
@@ -92,6 +107,21 @@ const content: Record<Locale, { sections: { h: string; body: string[] }[] }> = {
         body: [
           "Většina nálezů je změřená: viděli jsme je přímo na webu, třeba chybějící značku, zablokovaného robota nebo pomalou odezvu. Co jen odvozujeme z nepřímých známek, má označení „Odhad“.",
           "Skóre toho, jak často vás AI zmiňuje, neukazujeme. Bezplatný report se ChatGPT ani Perplexity na nic neptá a odhadnuté číslo vedle skutečných měření by vás mátlo.",
+        ],
+      },
+      {
+        h: "Kontrola po opravě",
+        body: [
+          "Tlačítko „Prověřit znovu“ spustí nový audit a porovná ho s předchozím auditem stejné adresy. Za opravené považujeme jen to, co stejná kontrola znovu prošla a dopadla dobře. Když neproběhla, třeba proto, že test od Googlu nebyl dostupný, napíšeme „Tentokrát neověřeno“. Problém, který jsme minule nehledali, označíme „Nově kontrolujeme“, ne jako rozbitý.",
+          "Dokud běží test od Googlu, o rychlosti, kontrastu a velikosti tlačítek nic netvrdíme. Rychlost navíc mezi měřeními trochu kolísá, takže může přejít přes hranici, i když se na webu nic nezměnilo. Skóre oblasti porovnáváme, jen když jsme v ní obakrát kontrolovali totéž.",
+        ],
+      },
+      {
+        h: "Data v sitemapě",
+        body: [
+          "Čteme sitemapy uvedené v robots.txt nebo na obvyklých adresách, z každé nejvýš 500 kB, a k nim nejvýš pět dalších, na které odkazují. Hlásíme data změn (lastmod), která nejdou přečíst nebo jsou víc než den v budoucnosti. Chybějící datum není chyba, protože je nepovinné.",
+          "Když má datum aspoň pět stránek a všechny ho mají stejné, zmíníme to jako „Odhad“: sitemapa jim nejspíš dává čas, kdy se sama vytvořila, web ale mohl být i čerstvě spuštěný.",
+          "Při opakovaném auditu porovnáme i datum kontrolované stránky, v sitemapě a ve strukturovaných datech (dateModified), s otiskem jejího hlavního textu. Když se datum posunulo a text je stejný, uvidíte upozornění s označením „Odhad“. Čísla a slova z dat do otisku nepočítáme, protože počítadla a dnešní datum se mění samy. Skóre to neovlivní.",
         ],
       },
       {

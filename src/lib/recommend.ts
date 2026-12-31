@@ -38,6 +38,8 @@ export interface Rec {
 export interface RecInput {
   stats: Stats | null;
   report: Report | null;
+  /** The audit before it, so the prompt can say what a fix didn't reach. */
+  prevReport?: Report | null;
   gsc: GscSummary | null;
   googleReady: boolean;
   aiReady: boolean;

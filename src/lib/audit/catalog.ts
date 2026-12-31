@@ -352,6 +352,54 @@ export const CATALOG: Record<string, CheckDef> = {
       cs: "robots.txt odkazuje na sitemapu.",
     },
   },
+  "seo-sitemap-lastmod": {
+    id: "seo-sitemap-lastmod",
+    pillar: "seo",
+    roles: ["developer"],
+    impact: 1,
+    effort: 1,
+    confidence: "measured",
+    title: {
+      en: "The sitemap contains wrong dates of change.",
+      cs: "V sitemapě jsou chybná data změn.",
+    },
+    why: {
+      en: "The lastmod date tells search engines which pages are worth reading again. Google uses it only when it is consistently accurate, so a date it can't read or one from the future may make it ignore the dates on the whole website.",
+      cs: "Datum lastmod říká vyhledávačům, které stránky stojí za nové přečtení. Google ho používá, jen když je trvale přesné, takže kvůli datu, které nejde přečíst nebo je z budoucnosti, může přestat brát v úvahu data na celém webu.",
+    },
+    fix: {
+      en: "Write lastmod as YYYY-MM-DD or with a time and zone, for example 2027-01-15T09:30:00+01:00, and fill it with the day the page content really changed. If you don't know that day, leave lastmod out, it is optional.",
+      cs: "Zapisujte lastmod jako RRRR-MM-DD, nebo i s časem a pásmem, třeba 2027-01-15T09:30:00+01:00, a dávejte do něj den, kdy se obsah stránky opravdu změnil. Když ho neznáte, lastmod vynechte, je nepovinný.",
+    },
+    passTitle: {
+      en: "We found no wrong dates of change in the sitemap.",
+      cs: "V sitemapě jsme nenašli chybná data změn.",
+    },
+  },
+  "seo-sitemap-lastmod-same": {
+    id: "seo-sitemap-lastmod-same",
+    pillar: "seo",
+    roles: ["developer"],
+    impact: 1,
+    effort: 2,
+    confidence: "estimated",
+    title: {
+      en: "All pages in the sitemap have the same date of change.",
+      cs: "Všechny stránky v sitemapě mají stejné datum změny.",
+    },
+    why: {
+      en: "The sitemap probably stamps every page with the time it was generated, not with the time the page changed. Google stops trusting such dates. If the website has just been launched or completely rebuilt, this is fine.",
+      cs: "Sitemapa nejspíš dává všem stránkám čas, kdy se sama vytvořila, ne čas, kdy se stránka změnila. Takovým datům Google přestane věřit. Jestli je web čerstvě spuštěný nebo celý přegenerovaný, je to v pořádku.",
+    },
+    fix: {
+      en: "Take lastmod from the date each page's content was last edited (in a CMS it is stored with the page), not from the time of the build or of the request. If you don't have such a date, leave lastmod out.",
+      cs: "Berte lastmod z data poslední úpravy obsahu dané stránky (redakční systém ho má uložené u stránky), ne z času sestavení webu nebo požadavku. Když takové datum nemáte, lastmod vynechte.",
+    },
+    passTitle: {
+      en: "The sitemap doesn't give all pages the same date of change.",
+      cs: "Sitemapa nedává všem stránkám stejné datum změny.",
+    },
+  },
   "seo-canonical-missing": {
     id: "seo-canonical-missing",
     pillar: "seo",

@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import { safeFetch } from "./safeFetch";
+import { parseSitemap, type SitemapUrl } from "./sitemap";
 
 export const UA =
   "Mozilla/5.0 (compatible; CzechThisReportBot/1.0; +https://report.czech-this.com/bot)";
@@ -14,20 +15,30 @@ const FETCH_TIMEOUT_MS = 12_000;
  * check we run only reads head/meta/landmarks near the top anyway.
  */
 const MAX_HTML_BYTES = 2_000_000;
-const MAX_TEXT_BYTES = 500_000; // robots.txt / llms.txt / sitemap.xml
+const MAX_TEXT_BYTES = 500_000; // robots.txt / llms.txt / each sitemap
+/** Sitemaps listed in a sitemap index that we open; the rest is left out. */
+const MAX_CHILD_SITEMAPS = 5;
 
-/** Read a body but stop after `max` bytes; breaking the loop cancels the stream. */
-export async function textCapped(res: Response, max: number): Promise<{ text: string; bytes: number }> {
-  if (!res.body) return { text: "", bytes: 0 };
+/**
+ * Read a body but stop after `max` bytes; breaking the loop cancels the stream.
+ * With `partial` a connection that breaks midway returns what came, marked as broken.
+ */
+export async function textCapped(res: Response, max: number, partial = false): Promise<{ text: string; bytes: number; broken: boolean }> {
   const chunks: Uint8Array[] = [];
   let bytes = 0;
-  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-    chunks.push(chunk);
-    bytes += chunk.length;
-    if (bytes >= max) break;
+  let broken = false;
+  try {
+    for await (const chunk of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+      chunks.push(chunk);
+      bytes += chunk.length;
+      if (bytes >= max) break;
+    }
+  } catch (e) {
+    if (!partial) throw e;
+    broken = true;
   }
   const kept = Math.min(bytes, max);
-  return { text: Buffer.concat(chunks, kept).toString("utf8"), bytes: kept };
+  return { text: Buffer.concat(chunks, kept).toString("utf8"), bytes: kept, broken };
 }
 
 export interface FetchedPage {
@@ -50,6 +61,10 @@ export interface SiteSnapshot {
   robotsStatus: number | null;
   sitemapUrls: string[]; // sitemap locations that responded with 2xx
   sitemapCheckedUrls: string[]; // locations we tried
+  /** Pages listed in the sitemaps, within the size limits. */
+  sitemapPages: SitemapUrl[];
+  /** Some sitemap didn't load, so a missing error proves nothing. */
+  sitemapIncomplete: boolean;
   llmsTxt: string | null;
   httpRedirects: boolean | null; // does http:// redirect to https:// (null = not applicable/unknown)
   faviconIco: boolean; // does /favicon.ico exist
@@ -68,10 +83,10 @@ export function isBotWall(page: Pick<FetchedPage, "headers" | "status" | "html" 
 }
 
 /** Text as a reader sees it, with a space between neighbouring elements. */
-export function visibleText($: cheerio.CheerioAPI): string {
+export function visibleText($: cheerio.CheerioAPI, root: { toArray(): unknown[] } = $("body"), without: string[] = []): string {
   const out: string[] = [];
-  const skip = new Set(["script", "style", "noscript", "svg", "template", "iframe"]);
-  const stack = [...$("body").toArray()] as unknown as { type: string; data?: string; name?: string; children?: unknown[] }[];
+  const skip = new Set(["script", "style", "noscript", "svg", "template", "iframe", ...without]);
+  const stack = [...root.toArray()] as unknown as { type: string; data?: string; name?: string; children?: unknown[] }[];
   while (stack.length) {
     const n = stack.pop()!;
     if (n.type === "text") out.push(n.data ?? "");
@@ -110,7 +125,7 @@ async function timedFetch(
         pragma: "no-cache",
         ...init?.headers,
       },
-      signal: ctrl.signal,
+      signal: init?.signal ? AbortSignal.any([ctrl.signal, init.signal]) : ctrl.signal,
     });
   } finally {
     clearTimeout(t);
@@ -207,18 +222,44 @@ async function headOk(url: string): Promise<boolean> {
   }
 }
 
-async function isSitemap(url: string): Promise<boolean> {
+/** Null = no sitemap there. `broken` = it exists, but we don't have its content. */
+async function readSitemap(url: string): Promise<{ children: string[]; urls: SitemapUrl[]; broken: boolean } | null> {
   try {
-    const res = await timedFetch(url, undefined, 8000);
-    if (!res.ok) return false;
-    // only the opening tag matters, so never buffer a multi-MB sitemap
-    const { text, bytes } = await textCapped(res, 8_000);
-    if (/<(urlset|sitemapindex)[\s>]/i.test(text)) return true;
+    // The signal covers the body too: a slow sitemap must not hold up the audit.
+    const res = await timedFetch(url, { signal: AbortSignal.timeout(8000) }, 8000);
+    if (!res.ok) {
+      await res.body?.cancel();
+      return null;
+    }
+    const { text, bytes, broken } = await textCapped(res, MAX_TEXT_BYTES, true);
+    const parsed = parseSitemap(text);
+    if (parsed) return { ...parsed, broken };
     // a .gz file served as a file: we don't unpack it, the gzip signature is enough
-    return url.endsWith(".gz") && bytes > 2 && /gzip|octet-stream/i.test(res.headers.get("content-type") ?? "");
+    const gz = url.endsWith(".gz") && bytes > 2 && /gzip|octet-stream/i.test(res.headers.get("content-type") ?? "");
+    return gz ? { children: [], urls: [], broken: true } : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** The sitemaps and one level of those they list, on the same domain only. */
+async function fetchSitemaps(checked: string[]): Promise<Pick<SiteSnapshot, "sitemapUrls" | "sitemapPages" | "sitemapIncomplete">> {
+  const bareHost = (u: string) => new URL(u).hostname.replace(/^www\./, "");
+  const sameHost = (child: string, parent: string) => {
+    try {
+      return bareHost(child) === bareHost(parent);
+    } catch {
+      return false;
+    }
+  };
+  const roots = await Promise.all(checked.map(readSitemap));
+  const listed = roots.flatMap((r, i) => (r?.children ?? []).filter((c) => sameHost(c, checked[i])));
+  const children = await Promise.all([...new Set(listed)].filter((c) => !checked.includes(c)).slice(0, MAX_CHILD_SITEMAPS).map(readSitemap));
+  return {
+    sitemapUrls: checked.filter((_, i) => roots[i]),
+    sitemapPages: [...roots, ...children].flatMap((r) => r?.urls ?? []),
+    sitemapIncomplete: roots.some((r) => r?.broken) || children.some((c) => !c || c.broken),
+  };
 }
 
 /** Everything next to the page itself; needs only the origin, so it can run alongside the page. */
@@ -257,7 +298,7 @@ export async function fetchSite(requestedUrl: string, onPage?: (page: FetchedPag
 
   const fromRobots = robotsRes.text ? extractSitemapsFromRobots(robotsRes.text, origin) : [];
   const checked = [...new Set(fromRobots.length ? fromRobots.slice(0, 3) : [`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/wp-sitemap.xml`])];
-  const found = await Promise.all(checked.map(isSitemap));
+  const sitemaps = await fetchSitemaps(checked);
   const $ = cheerio.load(page.html);
 
   return {
@@ -266,7 +307,7 @@ export async function fetchSite(requestedUrl: string, onPage?: (page: FetchedPag
     $,
     robotsTxt: robotsRes.text,
     robotsStatus: robotsRes.status,
-    sitemapUrls: checked.filter((_, i) => found[i]),
+    ...sitemaps,
     sitemapCheckedUrls: checked,
     llmsTxt: llmsRes.text,
     httpRedirects,

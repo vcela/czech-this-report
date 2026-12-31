@@ -20,6 +20,8 @@ export interface UiFinding {
   fix: string;
   evidence: string[];
   wcag?: string;
+  /** Repeat audit: what the prompt should say about a finding that was here last time. */
+  repeat?: string;
 }
 
 /** The WordPress check has findings outside the three areas of the audit. */

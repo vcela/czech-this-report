@@ -1,3 +1,4 @@
+import { compareReports, scoreComparable } from "@/lib/audit/compare";
 import type { Report } from "@/lib/audit/types";
 import type { Locale } from "@/lib/i18n";
 import { plural, type Dictionary } from "@/lib/i18n/dictionaries";
@@ -32,6 +33,7 @@ export function ReportHead({
 }) {
   const host = new URL(report.finalUrl).hostname.replace(/^www\./, "");
   const pending = report.perf.source === "pending";
+  const diff = prev && compareReports(report, prev);
   const change = (now: number, before: number) =>
     now === before ? t.compare.same : now > before ? t.compare.up.replace("{n}", String(now - before)) : t.compare.down.replace("{n}", String(before - now));
 
@@ -57,7 +59,7 @@ export function ReportHead({
                     <PillarIcon pillar={p} className="h-6 w-6 shrink-0 text-muted" />
                     <dt className="flex-1">{t.pillarNames[p]}</dt>
                     <dd className="flex flex-col items-end text-right sm:flex-row sm:items-baseline sm:gap-x-3">
-                      {prev && <span className="text-sm text-muted">{change(score, prev.pillars[p].score)}</span>}
+                      {prev && diff && scoreComparable(diff, report, p) && <span className="text-sm text-muted">{change(score, prev.pillars[p].score)}</span>}
                       <span className={`text-sm font-medium ${BAND_TEXT[band]}`}>{t.bands[band]}</span>
                       <b className={`w-9 text-xl ${BAND_TEXT[band]}`}>{score}</b>
                     </dd>
